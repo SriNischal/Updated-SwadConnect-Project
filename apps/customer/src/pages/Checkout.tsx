@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Empty, Modal, useToast } from '@swad/ui';
+import { Empty, Modal, useToast, useMeasuredHeight } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { restaurantById } from '../data/catalog';
 import { isRestaurantServiceable } from '../lib/nearby';
@@ -28,6 +28,12 @@ function slots() {
   return out;
 }
 
+function CheckoutAction({total,label,onPlace,disabled}:{total:number;label:string;onPlace:()=>void;disabled:boolean}){
+  const ref=useRef<HTMLDivElement>(null);
+  useMeasuredHeight(ref,'--checkout-space');
+  return <div className="checkout-confirm" ref={ref}><div className="checkout-confirm-total"><small>Total</small><b>{inr(total)}</b><a href="#bill-details">View bill</a></div><button className="btn lg" onClick={onPlace} disabled={disabled}><span>{label}</span><span className="confirm-price">{inr(total)}</span></button></div>;
+}
+
 export default function Checkout() {
   const s = useCustomer();
   const t = useT();
@@ -42,6 +48,8 @@ export default function Checkout() {
   const [couponsOpen, setCouponsOpen] = useState(false);
   const [addrOpen, setAddrOpen] = useState(false);
   const [customTip, setCustomTip] = useState('');
+  const [couponError,setCouponError]=useState('');
+  const [placeError,setPlaceError]=useState('');
 
   const r = restaurantById(s.cart.restaurantId ?? '');
   const bill = computeBill(s);
@@ -64,9 +72,10 @@ export default function Checkout() {
   const apply = (c: string) => {
     const code = c.trim().toUpperCase();
     const coupon = COUPONS.find((x) => x.code === code);
-    if (!coupon) return toast('That code is not valid');
-    if (coupon.firstOrderOnly && !isFirstOrder(s)) return toast(`${code} is for your first order only`);
-    if (items < coupon.min) return toast(`Add ${inr(coupon.min - items)} more to use ${code}`);
+    if (!coupon) return setCouponError('That code is not valid.');
+    if (coupon.firstOrderOnly && !isFirstOrder(s)) return setCouponError(`${code} is for your first order only.`);
+    if (items < coupon.min) return setCouponError(`Add ${inr(coupon.min - items)} more to use ${code}.`);
+    setCouponError('');
     s.applyCoupon(code);
     setCouponsOpen(false);
     toast(`${code} applied. You save ${inr(couponDiscount(s, code))}`);
@@ -75,11 +84,11 @@ export default function Checkout() {
   const place = () => {
     if (!addr) return toast('Add a delivery address for this location');
     if (!serviceable) return toast('This restaurant cannot deliver to the selected address. Change location.');
-    if (payment === 'wallet' && s.wallet < bill.total) return toast('Not enough Swad Money. Pick another method or add money.');
+    if (payment === 'wallet' && s.wallet < bill.total) {setPlaceError('Not enough Swad Money. Pick another method or add money.');document.getElementById('bill-details')?.scrollIntoView({block:'start'});return;}
     // TODO(api): POST /customer/orders, then redirect to the payment gateway for UPI and cards.
     let id:number;
     try { id=s.placeOrder({ payment, instructions, note: note.trim(), scheduledFor: mode === 'schedule' ? slot : undefined }); }
-    catch(error){return toast(error instanceof Error?error.message:'Unable to place order');}
+    catch(error){return setPlaceError(error instanceof Error?error.message:'Unable to place order');}
     toast(mode === 'schedule' ? 'Order scheduled' : 'Order placed');
     nav(`/orders/${id}`);
   };
@@ -88,8 +97,10 @@ export default function Checkout() {
   const toFree = FREE_DELIVERY_ABOVE - items;
 
   return (
-    <>
-      <h1 style={{ fontFamily: 'var(--serif)', fontSize: '2.375rem', margin: '1.75rem 0 0' }}>Checkout</h1>
+    <div className="checkout-page">
+      <Link className="back-link" to={`/r/${r.id}`}><Icon name="arrowL"/> Back to menu</Link>
+      <h1 className="page-title">Checkout</h1>
+      <p className="m page-subtitle">{r.name} · Review your delivery and payment</p>
       {!serviceable&&<div className="banner"><b>{addr?'The selected address is outside the demo delivery area or needs a mapped location.':'Save or select a complete delivery address before placing your order.'}</b><br/><button className="link" onClick={()=>setAddrOpen(true)}>Change delivery address</button></div>}
       <div className="co">
         <div>
@@ -128,12 +139,12 @@ export default function Checkout() {
           </section>
 
           <section className="card" id="schedule">
-            <h2>When</h2>
+            <h2>Delivery time</h2>
             <div className="seg" style={{ marginTop: '0.625rem' }}>
-              <button className={`chip${mode === 'now' ? ' on' : ''}`} onClick={() => setMode('now')}>
+              <button className={`chip${mode === 'now' ? ' on' : ''}`} aria-pressed={mode==='now'} onClick={() => setMode('now')}>
                 <Icon name="bike" /> Now · {r.eta}–{r.eta + 10} min
               </button>
-              <button className={`chip${mode === 'schedule' ? ' on' : ''}`} onClick={() => setMode('schedule')}>
+              <button className={`chip${mode === 'schedule' ? ' on' : ''}`} aria-pressed={mode==='schedule'} onClick={() => setMode('schedule')}>
                 <Icon name="calendar" /> Schedule
               </button>
             </div>
@@ -160,9 +171,9 @@ export default function Checkout() {
               </Link>
             </div>
             {s.cart.lines.map((l) => (
-              <div key={l.key} className="checkout-line" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.875rem 0', borderTop: '1px solid var(--line)', marginTop: '0.75rem' }}>
+              <div key={l.key} className="checkout-line">
                 <VegMark diet={l.diet} />
-                <div className="line-name" style={{ flex: 1 }}>
+                <div className="line-name">
                   <b>{l.name}</b>
                   {l.options.length > 0 && <div className="m">{l.options.join(', ')}</div>}
                 </div>
@@ -175,10 +186,11 @@ export default function Checkout() {
                     +
                   </button>
                 </span>
-                <b className="line-total" style={{ width: '4.375rem', textAlign: 'right' }}>{inr(l.unit * l.qty)}</b>
+                <b className="line-total">{inr(l.unit * l.qty)}</b>
               </div>
             ))}
-            <textarea rows={2} aria-label="Note for the kitchen" placeholder="Note for the kitchen, e.g. less spicy, allergies" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginTop: '0.625rem' }} />
+            <label className="lab" htmlFor="kitchen-note">Cooking note (optional)</label>
+            <textarea id="kitchen-note" rows={2} aria-label="Note for the kitchen" placeholder="Note for the kitchen, e.g. less spicy, allergies" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginTop: '0.625rem' }} />
             {suggestions.length > 0 && (
               <>
                 <div className="lab" style={{ margin: '1rem 0 0.5rem' }}>
@@ -202,11 +214,11 @@ export default function Checkout() {
             </p>
             <div className="seg">
               {[0, 20, 30, 50].map((n) => (
-                <button key={n} className={`chip${s.tip === n ? ' on' : ''}`} onClick={() => s.setTip(n)}>
+                <button key={n} className={`chip${s.tip === n ? ' on' : ''}`} aria-pressed={s.tip===n} onClick={() => {setCustomTip('');s.setTip(n);}}>
                   {n ? inr(n) : 'No tip'}
                 </button>
               ))}
-              <input type="number" min={0} placeholder="Other" aria-label="Custom tip" value={customTip} onChange={(e) => setCustomTip(e.target.value)} onBlur={() => customTip && s.setTip(Math.max(0, +customTip || 0))} style={{ width: '6.875rem', borderRadius: '999rem' }} />
+              <input type="number" min={0} placeholder="Other" aria-label="Custom tip" value={customTip} onChange={(e) => setCustomTip(e.target.value)} onBlur={() => customTip && s.setTip(Math.max(0, Number.isFinite(+customTip)?+customTip:0))} style={{ width: '6.875rem', borderRadius: '999rem' }} />
             </div>
           </section>
 
@@ -219,7 +231,7 @@ export default function Checkout() {
                 </div>
                 {PAYMENT_METHODS.filter((p) => p.group === g).map((p) => (
                   <label key={p.id} className={`opt${payment === p.id ? ' on' : ''}`}>
-                    <input type="radio" name="pay" checked={payment === p.id} onChange={() => setPayment(p.id)} style={{ width: 'auto' }} />
+                    <input type="radio" name="pay" checked={payment === p.id} onChange={() => {setPayment(p.id);setPlaceError('');}} style={{ width: 'auto' }} />
                     <span className="g">
                       {p.label}
                       {p.id === 'wallet' && <span className="m"> · balance {inr(s.wallet)}</span>}
@@ -228,11 +240,11 @@ export default function Checkout() {
                 ))}
               </div>
             ))}
-            <p className="m">Card and UPI payments open your bank or UPI app to approve. Nothing is charged in this prototype.</p>
+            <p className="m">Payment methods are simulated. No bank or UPI app opens and no real payment is charged.</p>
           </section>
         </div>
 
-        <aside className="sticky">
+        <aside className="checkout-summary">
           <section className="card">
             <h2>Offers</h2>
             {s.coupon ? (
@@ -247,7 +259,7 @@ export default function Checkout() {
                 </button>
               </div>
             ) : (
-              <button className="opt" onClick={() => setCouponsOpen(true)}>
+              <button className="opt" onClick={() => {setCouponError('');setCouponsOpen(true);}}>
                 <Icon name="ticket" style={{ color: 'var(--acc)' }} />
                 <span className="g">
                   <b>Apply a coupon</b>
@@ -267,7 +279,7 @@ export default function Checkout() {
             )}
           </section>
 
-          <section className="card">
+          <section className="card" id="bill-details">
             <h2>Bill details</h2>
             {!bill.deliveryWaived && toFree > 0 && (
               <div className="vegbar" style={{ borderColor: 'var(--acc)', background: 'color-mix(in srgb, var(--acc) 10%, var(--panel))' }}>
@@ -318,7 +330,7 @@ export default function Checkout() {
             <label className="billrow donation-choice">
               <span className="choice-inline">
                 <input type="checkbox" checked={s.donate} onChange={s.toggleDonate} style={{ width: 'auto', marginRight: '0.5rem' }} />
-                Donate {inr(DONATION)} to feed a child
+                Donate {inr(DONATION)} (demo)
               </span>
               <span>{bill.donation ? inr(bill.donation) : ''}</span>
             </label>
@@ -326,9 +338,8 @@ export default function Checkout() {
               <span>To pay</span>
               <span>{inr(bill.total)}</span>
             </div>
-            <button className="btn lg" style={{ width: '100%', marginTop: '0.875rem' }} onClick={place} disabled={!serviceable}>
-              {mode === 'schedule' ? 'Schedule order' : t('placeOrder')} · {inr(bill.total)}
-            </button>
+            {placeError&&<p className="field-error" role="alert">{placeError}</p>}
+            <CheckoutAction total={bill.total} label={mode==='schedule'?'Schedule order':t('placeOrder')} onPlace={place} disabled={!serviceable}/>
             <p className="m" style={{ marginBottom: 0 }}>
               Free cancellation within 60 seconds. Review the {r.pureVeg ? '' : 'dish types and '}address before you pay.
             </p>
@@ -339,16 +350,16 @@ export default function Checkout() {
       {couponsOpen && (
         <Modal title="Apply a coupon" onClose={() => setCouponsOpen(false)} closeLabel="Close">
           <form
-            className="seg"
-            style={{ flexWrap: 'nowrap', marginBottom: '0.875rem' }}
+            className="searchrow coupon-form"
             onSubmit={(e) => {
               e.preventDefault();
               apply(code);
             }}
           >
-            <input placeholder="Enter coupon code" aria-label="Coupon code" value={code} onChange={(e) => setCode(e.target.value)} style={{ borderRadius: '999rem' }} />
+            <input placeholder="Enter coupon code" aria-label="Coupon code" value={code} onChange={(e) => {setCode(e.target.value);setCouponError('');}} style={{ borderRadius: '999rem' }} />
             <button className="btn">Apply</button>
           </form>
+          {couponError&&<p className="field-error" role="alert">{couponError}</p>}
           {COUPONS.map((c) => {
             const ok = c.apply(items, isFirstOrder(s)) > 0;
             return (
@@ -371,6 +382,6 @@ export default function Checkout() {
         </Modal>
       )}
       {addrOpen && <LocationModal onClose={() => setAddrOpen(false)} />}
-    </>
+    </div>
   );
 }

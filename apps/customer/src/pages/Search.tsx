@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChipTabs, Empty } from '@swad/ui';
 import { CITIES } from '../data/catalog';
@@ -17,6 +17,7 @@ export default function Search() {
   const [params] = useSearchParams();
   const q = params.get('q') ?? '';
   const [input, setInput] = useState(q);
+  useEffect(()=>setInput(q),[q]);
   const [tab, setTab] = useState<'dishes' | 'kitchens'>('dishes');
 
   const inCity = restaurantsForLocation(s.deliveryLocation);
@@ -39,7 +40,9 @@ export default function Search() {
   const popular=[...new Set([...(CITIES.find(c=>c.name===s.city)?.popular??[]).filter(p=>inCity.some(r=>matchesText(r,p))),...localSuggestions(inCity,s.vegMode).map(({d})=>d.name)])].slice(0,8);
 
   return (
-    <div style={{ paddingTop: '1.75rem' }}>
+    <div className="search-page">
+      <h1 className="page-title">{t('search')}</h1>
+      <p className="m page-subtitle">Near {s.deliveryLocation.area || s.city}</p>
       <form
         className="searchrow"
         role="search"
@@ -49,13 +52,14 @@ export default function Search() {
         }}
       >
         <input aria-label="Search dishes or kitchens" placeholder={t('searchPh')} value={input} onChange={(e) => setInput(e.target.value)} />
+        {input && <button className="btn alt search-clear" type="button" aria-label="Clear search" onClick={()=>{setInput('');nav('/search');}}>Clear</button>}
         <button className="btn lg" aria-label="Search">
           <Icon name="search" /> {t('search')}
         </button>
       </form>
 
       {!q ? (
-        <div style={{ marginTop: '1.875rem' }}>
+        <section className="card search-discovery">
           {s.recentSearches.length > 0 && (
             <>
               <div className="eyebrow">Recent searches</div>
@@ -77,10 +81,10 @@ export default function Search() {
               </button>
             ))}
           </div>
-        </div>
+        </section>
       ) : (
         <>
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: '2.125rem', margin: '1.75rem 0 0.875rem' }}>Results for “{q}”</h1>
+          <h2 className="result-title">Results for “{q}”</h2>
           <p className="m">Near {s.deliveryLocation.area||s.city} · nearest restaurants first</p>
           <ChipTabs
             value={tab}
@@ -99,7 +103,7 @@ export default function Search() {
               <Empty>No kitchens near {s.deliveryLocation.area||s.city} match “{q}”.</Empty>
             )
           ) : dishes.length ? (
-            <div className="grid4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr))' }}>
+            <div className="food-grid">
               {dishes.map(({ d, r }) => (
                 <SuggestedFoodCard key={d.id} dish={d} restaurant={r} protein={d.protein!=null} showDistance />
               ))}

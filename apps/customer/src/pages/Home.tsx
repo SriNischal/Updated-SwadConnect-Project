@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Empty, Modal, useToast } from '@swad/ui';
 import { CITIES } from '../data/catalog';
@@ -15,6 +15,17 @@ import { SuggestedFoodCard } from '../components/SuggestedFoodCard';
 import { LocationModal } from '../components/LocationModal';
 
 const DEFAULT_FILTERS: KitchenFilters = { diet: 'all', pureVeg: false, rated4: false, under30: false, offers: false, protein: false, craving: null, sort: 'distance' };
+
+function FoodCollection({ title, description, children }: {title:string;description?:string;children:ReactNode[]}) {
+  const [expanded,setExpanded]=useState(false);
+  const visible=expanded?children:children.slice(0,4);
+  return <section className="section food-collection">
+    <div className="head"><div><h3 className="big">{title}</h3>{description&&<p className="lead">{description}</p>}</div>
+      {children.length>4&&<button className="link" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Show less':`View all ${children.length}`}</button>}
+    </div>
+    <div className="food-grid" aria-label={title}>{visible}</div>
+  </section>;
+}
 
 export default function Home() {
   const s = useCustomer();
@@ -60,25 +71,22 @@ export default function Home() {
     <div className="customer-home">
       <div className="home-intro">
       <section className="hero" style={{ backgroundImage: `url(${img('biryaniBowl', 1600)})` }}>
-        {/* <button className="pillbtn" onClick={() => setLoc(true)} style={{ background: 'rgba(20,16,14,.6)', color: '#f5efe6', borderColor: 'rgba(255,255,255,.2)' }}>
-          <Icon name="pin" style={{ color: 'var(--acc)' }} /> {s.city} <Icon name="chevron" size={14} />
-        </button> */}
         <div className="eyebrow">
           {t('namaste')}, {area}
         </div>
-        <h2>
+        <h1>
           {t('hero1')}
           <br />
           {t('hero2')}
-        </h2>
+        </h1>
         <p className="lead hero-lead-desktop">{visibleKitchens.length?t('heroSub', { n: visibleKitchens.length, city: area }):'Save your delivery location to discover restaurants when they are available.'}</p>
         <p className="lead hero-lead-mobile">{visibleKitchens.length?t('heroMobileSub', { n: visibleKitchens.length, city: area }):'No kitchens available at this location yet.'}</p>
         {visibleKitchens.length>0&&<div className="seg" style={{ marginTop: '1.5rem' }}>
           <span className="stat">
-            <Icon name="star" filled style={{ color: 'var(--acc)' }} /> {avgRating.toFixed(1)} avg kitchen rating
+            <Icon name="star" filled style={{ color: 'var(--acc)' }} /> {avgRating.toFixed(1)} avg rating
           </span>
           <span className="stat">
-            <Icon name="clock" style={{ color: 'var(--acc)' }} /> {avgEta} min average delivery
+            <Icon name="clock" style={{ color: 'var(--acc)' }} /> {avgEta} min avg delivery
           </span>
           <span className="stat">
             <Icon name="shield" style={{ color: 'var(--ok)' }} /> Sample kitchens
@@ -112,6 +120,7 @@ export default function Home() {
         </div>}
       </div>
       </div>
+      {inCity.length>0&&<a className="browse-nearby" href="#kitchens"><Icon name="pin"/> Browse {visibleKitchens.length} nearby restaurants <Icon name="arrowR"/></a>}
       {!s.deliveryLocation.coordinates&&inCity.length>0&&<div className="banner location-estimate">Distances are estimated from the city centre. Choose a mapped area or use GPS for closer results.</div>}
       {inCity.length===0&&<section className="card no-local-restaurants"><h2>No restaurants available in {area} yet</h2><p className="m">You can save this address. The sample catalogue currently has restaurants only in selected areas of Delhi NCR, Hyderabad and Vijayawada.</p><button className="btn" onClick={()=>setLoc(true)}>Change delivery location</button></section>}
 
@@ -139,9 +148,8 @@ export default function Home() {
 
       {pastRestaurants.length > 0 && (
         <section className="section">
-          <div className="eyebrow">Order again</div>
           <h3 className="big">Your usuals</h3>
-          <div className="mini-rail" style={{ marginTop: '1rem' }}>
+          <div className="food-grid">
             {pastRestaurants.map((r) => r && <MiniCard key={r.id} r={r} note="Reorder in one tap from Orders" />)}
           </div>
         </section>
@@ -150,9 +158,8 @@ export default function Home() {
       {cravings.length>0&&<section className="section">
         <div className="head" style={{ alignItems: 'flex-end' }}>
           <div>
-            <div className="eyebrow">Explore by craving</div>
             <h3 className="big">{t('craving')}</h3>
-            <p className="lead">Biryani, dosa, chaat, thali and more — from kitchens near you</p>
+            
           </div>
           <button className="pillbtn" onClick={() => pickCraving(null)}>
             <Icon name="leaf" /> Show everything
@@ -168,7 +175,7 @@ export default function Home() {
         </div>
       </section>}
 
-      {visibleKitchens.length>0&&<div className="promos" role="region" aria-label="Offers" tabIndex={0}>
+      {visibleKitchens.length>0&&<div className="promos" role="region" aria-label="Offers">
         {PROMOS.map((p) => (
           <div key={p.title} className={`promo${'hot' in p ? ' hot' : ''}`}>
             <span className="ib">
@@ -193,13 +200,13 @@ export default function Home() {
               <span className="m">Share a cart link, everyone adds their own dishes</span>
             </div>
           </button>
-          <Link to="/checkout#schedule" className="promo" style={{ textDecoration: 'none' }}>
+          <Link to={s.cart.lines.length?'/checkout#schedule':'/#kitchens'} className="promo" style={{ textDecoration: 'none' }}>
             <span className="ib">
               <Icon name="calendar" size={24} />
             </span>
             <div>
               <b>Schedule for later</b>
-              <span className="m">Pick a slot up to 2 days ahead</span>
+              <span className="m">{s.cart.lines.length?'Choose your delivery slot':'Choose dishes, then schedule'}</span>
             </div>
           </Link>
           <Link to="/account#one" className="promo" style={{ textDecoration: 'none' }}>
@@ -214,54 +221,24 @@ export default function Home() {
         </div>
       </section>}
 
-      {suggested.length>0&&<section className="section">
-        <div className="eyebrow">Near your location</div>
-        <h3 className="big">Suggested foods in {area}</h3>
-        <div className="mini-rail suggested-food-rail" aria-label="Suggested foods">
-          {suggested.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}
-        </div>
-      </section>}
-
-      {protein.length > 0 && (
-        <section className="section">
-          <div className="eyebrow">Eat right</div>
-          <h3 className="big">High-protein picks near you</h3>
-          <p className="lead">25 g or more protein per serving, with calories shown up front</p>
-          <div className="mini-rail suggested-food-rail" aria-label="High-protein picks">
-            {protein.map(({ d, r }) => (
-              <SuggestedFoodCard key={d.id} dish={d} restaurant={r} protein showDistance />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {budget.length > 0 && (
-        <section className="section">
-          <div className="eyebrow">Pocket friendly</div>
-          <h3 className="big">Meals under ₹199</h3>
-          <div className="mini-rail suggested-food-rail" aria-label="Meals under ₹199">
-            {budget.map(({ d, r }) => (
-              <SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance />
-            ))}
-          </div>
-        </section>
-      )}
+      {suggested.length>0&&<FoodCollection key={`suggested-${area}`} title={`Suggested foods in ${area}`}>{suggested.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}</FoodCollection>}
+      {protein.length>0&&<FoodCollection key={`protein-${area}`} title="High-protein picks near you" description="25 g or more protein per serving">{protein.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} protein showDistance/>)}</FoodCollection>}
+      {budget.length>0&&<FoodCollection key={`budget-${area}`} title="Meals under ₹199">{budget.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}</FoodCollection>}
 
       {inCity.length>0&&<section className="section" id="kitchens">
-        <div className="eyebrow">Kitchens</div>
         <h3 className="big">{f.craving ? `${f.craving.replace(/\b\w/g, (c) => c.toUpperCase())} in ${area}` : `Restaurants near ${area}`}</h3>
         <p className="lead">
           {kitchens.length} kitchen{kitchens.length === 1 ? '' : 's'} near {area} · estimated distances
         </p>
         <div className="filters">
           <div className="seggroup" role="group" aria-label="Diet">
-            <button className={`chip${f.diet === 'all' ? ' on' : ''}`} onClick={() => setF({ ...f, diet: 'all' })}>
+            <button className={`chip${f.diet === 'all' ? ' on' : ''}`} aria-pressed={f.diet==='all'} onClick={() => setF({ ...f, diet: 'all' })}>
               All
             </button>
-            <button className={`chip${f.diet === 'veg' ? ' on' : ''}`} onClick={() => setF({ ...f, diet: 'veg' })}>
+            <button className={`chip${f.diet === 'veg' ? ' on' : ''}`} aria-pressed={f.diet==='veg'} onClick={() => setF({ ...f, diet: 'veg' })}>
               <Icon name="leaf" /> Veg
             </button>
-            <button className={`chip${f.diet === 'egg' ? ' on' : ''}`} onClick={() => setF({ ...f, diet: 'egg' })}>
+            <button className={`chip${f.diet === 'egg' ? ' on' : ''}`} aria-pressed={f.diet==='egg'} onClick={() => setF({ ...f, diet: 'egg' })}>
               <Icon name="egg" /> Egg
             </button>
           </div>
@@ -278,6 +255,7 @@ export default function Home() {
               <Icon name={icon} /> {l}
             </button>
           ))}
+          <button className="link" onClick={()=>setF(DEFAULT_FILTERS)}>Reset filters</button>
           <select aria-label="Sort kitchens" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value as KitchenFilters['sort'] })}>
             <option value="distance">Nearest first</option>
             <option value="recommended">Recommended</option>

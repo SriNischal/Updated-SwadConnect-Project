@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Empty, Switch, useToast } from '@swad/ui';
+import { Link } from 'react-router-dom';
+import { DisplaySettings, Empty, Switch, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { RESTAURANTS } from '../data/catalog';
 import { MEMBERSHIP_PRICE } from '../data/content';
@@ -16,6 +17,7 @@ export default function Account() {
   const s = useCustomer();
   const toast = useToast();
   const [addr, setAddr] = useState(false);
+  const [display,setDisplay]=useState(false);
   const nearby=restaurantsForLocation(s.deliveryLocation);
   const availableIds=new Set(nearby.map(r=>r.id));
   const favs = RESTAURANTS.filter((r) => s.favourites.includes(r.id));
@@ -24,15 +26,15 @@ export default function Account() {
   const saved = orders.reduce((a, o) => a + o.bill.discount + (o.bill.deliveryWaived ? o.bill.delivery : 0), 0);
 
   return (
-    <>
-      <div className="card" style={{ marginTop: '1.75rem', display: 'flex', gap: '1.25rem', alignItems: 'center', flexWrap: 'wrap' }}>
+    <div className="account-page">
+      <div className="card account-profile">
         <div className="avatar" style={{ width: '4.5rem', height: '4.5rem', fontSize: '1.75rem', display: 'grid', placeItems: 'center' }}>
           {s.name.charAt(0)}
         </div>
-        <div style={{ flex: 1 }}>
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: '2rem', margin: 0 }}>{s.name}</h1>
+        <div className="profile-copy">
+          <h1 className="page-title">{s.name}</h1>
           <div className="m">
-            {s.phone || 'Add your phone number to sign in with OTP'} · {s.member ? 'Swad One member' : 'Free account'}
+            {s.phone || 'Demo account'} · {s.member ? 'Swad One member' : 'Free account'}
           </div>
         </div>
         <div className="seg">
@@ -43,7 +45,8 @@ export default function Account() {
         </div>
       </div>
 
-      <div className="split" style={{ marginTop: '0.625rem' }}>
+      <nav className="account-quicklinks" aria-label="Account shortcuts"><a href="#favourites"><Icon name="heart"/> Favourites</a><a href="#addresses"><Icon name="bookmark"/> Addresses</a><Link to="/orders"><Icon name="bag"/> Orders</Link><Link to="/help"><Icon name="help"/> Help</Link></nav>
+      <div className="split">
         <section className="card" id="one" style={{ scrollMarginTop: 90, borderColor: s.member ? 'var(--acc)' : undefined }}>
           <div className="head">
             <h2 style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -86,7 +89,7 @@ export default function Account() {
         <h2><Icon name="heart"/> My favourites</h2>
         <h3>Favourite restaurants ({favs.length})</h3>
         {favs.length ? (
-          <div className="mini-rail" style={{ marginTop: '0.875rem' }}>
+          <div className="food-grid">
             {favs.map((r) => (
               <MiniCard key={r.id} r={r} note={r.city} available={availableIds.has(r.id)} />
             ))}
@@ -96,7 +99,7 @@ export default function Account() {
         )}
         <h3 style={{marginTop:'1rem'}}>Favourite dishes ({favDishes.length})</h3>
         {favDishes.length?(
-          <div className="mini-rail" style={{marginTop:'.65rem'}}>
+          <div className="food-grid">
             {favDishes.map(({r,d})=><SuggestedFoodCard key={favouriteDishKey(r.id,d.id)} dish={d} restaurant={r} protein={d.protein!=null} available={availableIds.has(r.id)}/>)}
           </div>
         ):<Empty>Tap a heart on a dish to save it here.</Empty>}
@@ -110,8 +113,9 @@ export default function Account() {
               + Add
             </button>
           </div>
+          {!s.addresses.length&&<Empty>No saved addresses. Add one to order food.</Empty>}
           {s.addresses.map((a) => (
-            <div key={a.id} className="row" style={{ gap: '0.75rem' }}>
+            <div key={a.id} className={`address-card${s.addressId===a.id?" selected":""}`}>
               <Icon name={a.label === 'Work' ? 'briefcase' : a.label === 'Home' ? 'home' : 'pin'} />
               <div className="g">
                 <b>{a.label}</b>
@@ -127,8 +131,9 @@ export default function Account() {
           ))}
         </section>
 
-        <section className="card">
+        <section className="card" id="preferences">
           <h2>Preferences</h2>
+          <div className="row"><span className="g"><b>Display size</b><div className="m">Adjust text and controls</div></span><button className="btn alt" onClick={()=>setDisplay(true)}>Adjust</button></div>
           <div className="row">
             <span className="g">
               <b>Veg mode</b>
@@ -177,7 +182,8 @@ export default function Account() {
           </button>
         </div>
       </section>
+      {display&&<DisplaySettings onClose={()=>setDisplay(false)}/>}
       {addr && <LocationModal startAdding onClose={() => setAddr(false)} />}
-    </>
+    </div>
   );
 }

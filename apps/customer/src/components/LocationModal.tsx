@@ -30,6 +30,7 @@ export function LocationModal({ onClose, startAdding=false }: { onClose: () => v
   const [query,setQuery]=useState('');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
+  const [error,setError]=useState('');
   const [f,setF]=useState<Draft>({...s.deliveryLocation,label:'Home',line:''});
   const mounted=useRef(true);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
@@ -39,6 +40,7 @@ export function LocationModal({ onClose, startAdding=false }: { onClose: () => v
     setF({...location,label:'Home',line:formattedAddress??''});
     setAdding(true);
     setMessage('');
+    setError('');
   },[]);
   const onPlace=useCallback((value:ResolvedLocation)=>openForm(value.location,value.formattedAddress),[openForm]);
   const useGps=async()=>{
@@ -72,8 +74,8 @@ export function LocationModal({ onClose, startAdding=false }: { onClose: () => v
     }));
   };
   const validated=()=>{
-    if(!f.city.trim()||!f.area.trim()) {toast('Enter your city and area');return null;}
-    if(f.pin?.trim() && !/^\d{6}$/.test(f.pin.trim())) {toast('Enter a valid 6-digit PIN code');return null;}
+    if(!f.city.trim()||!f.area.trim()) {setError('Enter your city and area.');document.getElementById(!f.city.trim()?'ad_c':'ad_a')?.focus();return null;}
+    if(f.pin?.trim() && !/^\d{6}$/.test(f.pin.trim())) {setError('Enter a valid 6-digit PIN code.');document.getElementById('ad_pin')?.focus();return null;}
     return knownLocation(f);
   };
   const browse=()=>{
@@ -82,7 +84,7 @@ export function LocationModal({ onClose, startAdding=false }: { onClose: () => v
   };
   const save=()=>{
     const l=validated(); if(!l)return;
-    if(!f.line.trim())return toast('Enter your house / flat / complete address');
+    if(!f.line.trim()){setError('Enter your house, flat or complete address.');document.getElementById('ad_l')?.focus();return;}
     s.addAddress({...l,label:f.label,line:f.line.trim()});
     toast('Address saved and selected');onClose();
   };
@@ -92,9 +94,10 @@ export function LocationModal({ onClose, startAdding=false }: { onClose: () => v
       closeLabel={adding?'Cancel':'Close'}
       actions={adding?<><button className="btn alt" onClick={browse}>Use area only</button><button className="btn" onClick={save}>Save address</button></>:undefined}>
       {adding ? (
-        <div className="form location-form">
-          <button className="link f" type="button" onClick={()=>{setAdding(false);setMessage('');}}><Icon name="arrowL"/> Back to location search</button>
+        <div className="form location-form" onChange={()=>setError('')}>
+          <button className="link f" type="button" onClick={()=>{setAdding(false);setMessage('');setError('');}}><Icon name="arrowL"/> Back to location search</button>
           {message&&<p className="m f location-status" role="status">{message}</p>}
+          {error&&<p className="f field-error" role="alert">{error}</p>}
           <div className="f">
             <label className="lab" htmlFor="ad_l">House / flat / complete address</label>
             <input id="ad_l" autoComplete="street-address" placeholder="Flat, building, street, landmark" value={f.line} onChange={e=>setF({...f,line:e.target.value})}/>

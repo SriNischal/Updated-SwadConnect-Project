@@ -4,14 +4,14 @@ import { Icon } from './Icon';
 
 /** Image with a styled placeholder if the photo is missing or fails to load. */
 export function Img({ src, alt, style, className }: { src?: string; alt: string; style?: CSSProperties; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed)
+  const [failedSrc, setFailedSrc] = useState<string>();
+  if (!src || failedSrc === src)
     return (
       <div className={`ph ${className ?? ''}`} style={style} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt || undefined}>
         {alt || <Icon name="image" style={{ width: '1.75rem', height: '1.75rem', opacity: 0.65 }} />}
       </div>
     );
-  return <img src={src} alt={alt} loading="lazy" style={style} className={className} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} loading="lazy" style={style} className={className} onError={() => setFailedSrc(src)} />;
 }
 
 const DIET_LABEL: Record<Diet, string> = { veg: 'Vegetarian', egg: 'Contains egg', nonveg: 'Non-vegetarian' };
@@ -19,9 +19,15 @@ export const VegMark = ({ diet }: { diet: Diet }) => <span className={`vm ${diet
 
 export function Stars({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   return (
-    <div className="stars" role="radiogroup" aria-label={label}>
+    <div className="stars" role="radiogroup" aria-label={label} onKeyDown={e => {
+      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+      e.preventDefault();
+      const next = e.key === 'Home' ? 1 : e.key === 'End' ? 5 : ((value || 1) + (['ArrowRight','ArrowDown'].includes(e.key) ? 0 : 3)) % 5 + 1;
+      onChange(next);
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next - 1]?.focus();
+    }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= value ? 'on' : ''} onClick={() => onChange(n)}>
+        <button key={n} type="button" role="radio" tabIndex={(value || 1) === n ? 0 : -1} aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= value ? 'on' : ''} onClick={() => onChange(n)}>
           ★
         </button>
       ))}

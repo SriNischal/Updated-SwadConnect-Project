@@ -46,14 +46,13 @@ export default function RestaurantPage() {
   const fav = s.favourites.includes(r.id);
 
   return (
-    <>
+    <div className="restaurant-page">
+      <Link to="/" className="back-link"><Icon name="arrowL"/> All kitchens</Link>
       <div className="rhero">
         <Img src={r.img} alt={r.name} />
       </div>
       <div className="rinfo">
-        <Link to="/" className="m" style={{ display: 'inline-flex', gap: '0.375rem', alignItems: 'center', textDecoration: 'none' }}>
-          <Icon name="arrowL" size={16} /> All kitchens
-        </Link>
+
         <div className="head" style={{ alignItems: 'flex-end' }}>
           <div>
             <h1>{r.name}</h1>
@@ -112,10 +111,12 @@ export default function RestaurantPage() {
       </div>
 
       {!nearby&&<div className="banner"><b>This restaurant does not deliver to your selected location in the demo.</b><br/><button className="link" onClick={()=>setLocationOpen(true)}>Change delivery location</button></div>}
-      <div className="filters" style={{ marginBottom: 0 }}>
+      <section className="card menu-controls" aria-label="Menu filters">
+        <div className="head"><h2>Menu</h2><span className="m">{dishes.length} dishes</span></div>
+        <div className="filters">
         <input aria-label="Search the menu" placeholder="Search in menu" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: '20rem', borderRadius: '999rem' }} />
         {!r.pureVeg && (
-          <button className={`chip${vegOnly || s.vegMode ? ' on green' : ''}`} aria-pressed={vegOnly} onClick={() => setVegOnly(!vegOnly)} disabled={s.vegMode}>
+          <button className={`chip${vegOnly || s.vegMode ? ' on green' : ''}`} aria-pressed={vegOnly || s.vegMode} onClick={() => setVegOnly(!vegOnly)} disabled={s.vegMode}>
             <Icon name="leaf" /> Veg only
           </button>
         )}
@@ -125,7 +126,9 @@ export default function RestaurantPage() {
         <button className={`chip${protein ? ' on' : ''}`} aria-pressed={protein} onClick={() => setProtein(!protein)}>
           <Icon name="dumbbell" /> 20 g+ protein
         </button>
-      </div>
+        </div>
+        {(q || vegOnly || best || protein) && <button className="link" onClick={()=>{setQ('');setVegOnly(false);setBest(false);setProtein(false);}}>Clear menu filters</button>}
+      </section>
 
       <div className="menu-layout">
         <nav className="menu-nav" aria-label="Menu sections">
@@ -139,19 +142,19 @@ export default function RestaurantPage() {
         <div>
           {sections.length ? (
             sections.map((sec) => (
-              <section key={sec} id={`sec-${sec}`} className="card" style={{ scrollMarginTop: 90 }}>
+              <section key={sec} id={`sec-${sec}`} className="card menu-section">
                 <h2 style={{ fontSize: '1.375rem', fontFamily: 'var(--serif)' }}>{sec}</h2>
-                {dishes
+                <div className="dish-grid">{dishes
                   .filter((d) => d.section === sec)
                   .map((d) => (
                     <DishRow key={d.id} dish={d} r={r} available={!!nearby} />
-                  ))}
+                  ))}</div>
               </section>
             ))
           ) : (
-            <Empty>No dishes match.</Empty>
+            <Empty>No dishes match. <button className="link" onClick={()=>{setQ('');setVegOnly(false);setBest(false);setProtein(false);}}>Clear filters</button></Empty>
           )}
-          <section id="reviews" className="card" style={{ scrollMarginTop: 90 }}>
+          <section id="reviews" className="card menu-section">
             <h2 style={{ fontSize: '1.375rem', fontFamily: 'var(--serif)' }}>What people say</h2>
             {REVIEWS.map((rv) => (
               <div key={rv.name} style={{ padding: '0.875rem 0', borderTop: '1px solid var(--line)' }}>
@@ -166,6 +169,6 @@ export default function RestaurantPage() {
         </div>
       </div>
       {locationOpen&&<LocationModal onClose={()=>setLocationOpen(false)}/>}
-    </>
+    </div>
   );
 }

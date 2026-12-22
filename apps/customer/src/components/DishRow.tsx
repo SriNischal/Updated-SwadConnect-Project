@@ -24,7 +24,7 @@ export function DishRow({ dish, r, available=true }: { dish: Dish; r: Restaurant
   };
 
   return (
-    <div className={`dish${dish.img ? '' : ' noimg'}`} id={dish.id}>
+    <article className={`dish${dish.img ? '' : ' noimg'}`} id={dish.id} aria-label={dish.name}>
       <div className="g">
         <VegMark diet={dish.diet} />
         {dish.bestseller && <span className="besttag">★ BESTSELLER</span>}
@@ -55,7 +55,7 @@ export function DishRow({ dish, r, available=true }: { dish: Dish; r: Restaurant
               </button>
             </span>
           ) : (
-            <button className="addbtn" onClick={() => (customizable ? setCustomize(true) : add())}>
+            <button className="addbtn" aria-label={`Add ${dish.name}`} onClick={() => (customizable ? setCustomize(true) : add())}>
               {qty ? `ADD · ${qty} in cart` : 'ADD'}
               {customizable && <div style={{ fontSize: '0.625rem', color: 'var(--mute)', fontWeight: 600 }}>customisable</div>}
             </button>
@@ -96,7 +96,7 @@ export function DishRow({ dish, r, available=true }: { dish: Dish; r: Restaurant
           </p>
         </Modal>
       )}
-    </div>
+    </article>
   );
 }
 

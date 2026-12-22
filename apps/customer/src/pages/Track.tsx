@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Badge, Empty, useToast } from '@swad/ui';
+import { Badge, Empty, Modal, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { useCustomer } from '../store/useCustomerStore';
 import { STAGES, trackStage } from '../store/selectors';
@@ -23,8 +23,8 @@ function MiniMap({ progress }: { progress: number }) {
   const path = 'M60 260 C 160 250, 170 120, 300 140 S 470 70, 560 80';
   const dot = routePoint(Math.max(0, Math.min(1, progress)));
   return (
-    <div className="map" aria-label="Map showing your rider's progress">
-      <svg viewBox="0 0 620 340" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
+    <div className="map" role="img" aria-label="Simulated route showing rider progress">
+      <svg viewBox="0 0 620 340" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
             <path d="M40 0H0V40" fill="none" stroke="var(--line)" strokeWidth="1" />
@@ -55,6 +55,7 @@ export default function Track() {
   const [food, setFood] = useState(0);
   const [rider, setRider] = useState(0);
   const [text, setText] = useState('');
+  const [cancelOpen,setCancelOpen]=useState(false);
 
   if (!o)
     return (
@@ -72,26 +73,38 @@ export default function Track() {
   const canCancel = !o.cancelled && !o.scheduledFor ? secsSince < 60 : !o.cancelled && !!o.scheduledFor;
 
   return (
-    <>
-      <div className="head" style={{ marginTop: '1.75rem' }}>
+    <div className="track-page">
+      <div className="head tracking-heading">
         <div>
-          <Link to="/orders" className="m" style={{ textDecoration: 'none' }}>
+          <Link to="/orders" className="back-link">
             ← All orders
           </Link>
-          <h1 style={{ fontFamily: 'var(--serif)', fontSize: '2.25rem', margin: '0.375rem 0' }}>
+          <h1 className="page-title">
             {o.cancelled ? 'Order cancelled' : o.scheduledFor ? 'Order scheduled' : delivered ? 'Delivered. Enjoy your meal!' : STAGES[idx][1]}
           </h1>
           <div className="m">
             #{o.id} · {o.restaurantName} · {o.scheduledFor ? `Arrives ${o.scheduledFor}` : delivered || o.cancelled ? new Date(o.placedAt).toLocaleString('en-IN') : `Arriving in about ${etaMin} min`}
           </div>
         </div>
-        {o.cancelled ? <Badge tone="bad">Cancelled · refunded to Swad Money</Badge> : delivered ? <Badge tone="ok">Delivered</Badge> : <Badge>Live</Badge>}
+        {o.cancelled ? <Badge tone="bad">{o.payment==='cod'?'Cancelled':'Cancelled · demo refund to Swad Money'}</Badge> : delivered ? <Badge tone="ok">Delivered</Badge> : <Badge>{o.scheduledFor?'Scheduled':'Live demo'}</Badge>}
       </div>
 
       <div className="track">
-        <div>
-          {!o.scheduledFor && !o.cancelled && <MiniMap progress={progress} />}
-          <section className="card" style={{ marginTop: '1rem' }}>
+          {!o.cancelled && !delivered && (
+            <section className="card delivery-code">
+              <div className="lab">Your delivery code</div>
+              <div className="code">{o.handoverCode}</div>
+              <p className="m" style={{ margin: 0 }}>
+                Share this only when the rider hands over your food. They enter it in the rider app.
+              </p>
+            </section>
+          )}
+
+
+        <div className="track-progress">
+          {!o.scheduledFor && !o.cancelled && <><MiniMap progress={progress}/><p className="map-caption m">Simulated delivery route</p></>}
+          <section className="card timeline-card">
+            <h2>Order progress</h2>
             <ul className="timeline">
               {STAGES.map(([k, label], i) => (
                 <li key={k} className={o.cancelled ? '' : i < idx || delivered ? 'done' : i === idx ? 'now' : ''}>
@@ -116,17 +129,7 @@ export default function Track() {
           </section>
         </div>
 
-        <div>
-          {!o.cancelled && !delivered && (
-            <section className="card" style={{ textAlign: 'center' }}>
-              <div className="lab">Your delivery code</div>
-              <div className="code">{o.handoverCode}</div>
-              <p className="m" style={{ margin: 0 }}>
-                Share this only when the rider hands over your food. They enter it in the rider app.
-              </p>
-            </section>
-          )}
-
+        <div className="track-details">
           {idx >= 2 && !o.cancelled && (
             <section className="card">
               <div className="track-rider">
@@ -210,7 +213,7 @@ export default function Track() {
             <h2>Need help?</h2>
             <div className="seg" style={{ marginTop: '0.625rem' }}>
               {canCancel && (
-                <button className="btn bad" onClick={() => (s.cancelOrder(o.id), toast('Order cancelled. Refund added to Swad Money.'))}>
+                <button className="btn bad" onClick={()=>setCancelOpen(true)}>
                   Cancel order
                 </button>
               )}
@@ -225,6 +228,7 @@ export default function Track() {
           </section>
         </div>
       </div>
-    </>
+      {cancelOpen&&<Modal title="Cancel order?" onClose={()=>setCancelOpen(false)} closeLabel="Keep order" actions={<button className="btn bad" disabled={!canCancel} onClick={()=>{if(!canCancel)return;s.cancelOrder(o.id);setCancelOpen(false);toast(o.payment==='cod'?'Order cancelled':'Order cancelled. Demo refund added to Swad Money.');}}>Confirm cancellation</button>}><p>{canCancel?'Your order will be cancelled.':'The free cancellation window has ended.'}</p></Modal>}
+    </div>
   );
 }

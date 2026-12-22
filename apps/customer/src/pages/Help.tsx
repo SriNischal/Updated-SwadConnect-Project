@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Faq, useToast } from '@swad/ui';
+import { Faq } from '@swad/ui';
 import { FAQ } from '../data/content';
 import { useCustomer } from '../store/useCustomerStore';
 import { Icon } from '../components/Icon';
@@ -8,21 +8,24 @@ const TOPICS = ['Missing or wrong item', 'Order delayed', 'Food quality', 'Payme
 
 export default function Help() {
   const orders = useCustomer((s) => s.orders);
-  const toast = useToast();
+  const [query,setQuery]=useState('');
+  const [status,setStatus]=useState<'error'|'saved'|null>(null);
+  const filtered:typeof FAQ=FAQ.map(([group,items])=>[group,items.filter(([q,a])=>(group+' '+q+' '+a).toLowerCase().includes(query.trim().toLowerCase()))]).filter(([,items])=>items.length) as typeof FAQ;
   const [topic, setTopic] = useState(TOPICS[0]);
   const [orderId, setOrderId] = useState(orders[0] ? String(orders[0].id) : '');
   const [msg, setMsg] = useState('');
 
   return (
-    <>
-      <h1 style={{ fontFamily: 'var(--serif)', fontSize: '2.375rem', margin: '1.75rem 0 1rem' }}>Help & support</h1>
+    <div className="help-page">
+      <h1 className="page-title">Help &amp; support</h1>
+      <p className="m page-subtitle">Find answers or prepare a support request.</p>
       <div className="split">
-        <Faq groups={FAQ} />
+        <div><section className="card"><label className="lab" htmlFor="faq-search">Search frequently asked questions</label><input id="faq-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Delivery, refunds, payments…"/></section>{filtered.length?<Faq groups={filtered}/>:<p className="empty">No answers match your search.</p>}</div>
         <section className="card" style={{ alignSelf: 'start' }}>
           <h2 style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <Icon name="chat" style={{ color: 'var(--acc)' }} /> Chat with us
           </h2>
-          <div className="form" style={{ marginTop: '0.75rem' }}>
+          <form className="form support-form" onSubmit={e=>{e.preventDefault();setStatus(msg.trim()?'saved':'error');}}>
             <div className="f">
               <label className="lab" htmlFor="h_o">
                 Order
@@ -50,23 +53,15 @@ export default function Help() {
               <label className="lab" htmlFor="h_m">
                 Message
               </label>
-              <textarea id="h_m" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Tell us what happened. Photos can be added once uploads are connected." />
+              <textarea id="h_m" rows={4} value={msg} onChange={(e) => {setMsg(e.target.value);setStatus(null);}} placeholder="Tell us what happened. Photos can be added once uploads are connected." />
             </div>
-          </div>
-          <button
-            className="btn"
-            style={{ marginTop: '0.75rem' }}
-            onClick={() => {
-              if (!msg.trim()) return toast('Describe the problem');
-              setMsg('');
-              toast('Sent. Support usually replies within 5 minutes.');
-            }}
-          >
-            Send to support
-          </button>
+            {status==='error'&&<p className="f field-error" role="alert">Describe the problem before continuing.</p>}
+            {status==='saved'&&<p className="f support-status" role="status">Your request is ready for review. This demo is not connected to a support service; no message was sent.</p>}
+            <button className="btn f" type="submit">Prepare support request</button>
+          </form>
           <p className="m">For a safety emergency, call 112.</p>
         </section>
       </div>
-    </>
+    </div>
   );
 }

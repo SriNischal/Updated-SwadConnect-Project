@@ -18,7 +18,7 @@ export function CartBar() {
     <Link ref={barRef} className="cartbar" to="/checkout">
       <span>
         {n} item{n > 1 ? 's' : ''} · {inr(itemTotal(s))}
-        <div style={{ fontWeight: 500, fontSize: '0.8125rem', opacity: 0.85 }}>from {r?.name}</div>
+        <div className="cart-source" style={{ fontWeight: 500, fontSize: '0.8125rem', opacity: 0.85 }}>from {r?.name}</div>
       </span>
       <span className="cart-action">
         View cart <Icon name="arrowR" />
