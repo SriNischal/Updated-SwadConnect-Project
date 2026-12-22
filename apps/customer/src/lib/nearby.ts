@@ -1,0 +1,33 @@
+import { RESTAURANTS } from '../data/catalog';
+import { canonicalCity, DEMO_CITY_CENTRES, distanceBetween, knownLocation } from '../data/locations';
+import type { DeliveryLocation, Dish, Restaurant } from '../types';
+
+// The catalogue is a demo, not a live serviceability/route check.
+export const DEMO_RADIUS_KM = 25;
+export function restaurantsForLocation(input: DeliveryLocation) {
+  const l = knownLocation(input);
+  const origin = l.coordinates ?? DEMO_CITY_CENTRES[l.city];
+  if (!origin) return [];
+  return RESTAURANTS
+    .filter(r => canonicalCity(r.city) === l.city && r.coordinates)
+    .map(r => ({ ...r, distanceKm: distanceBetween(origin, r.coordinates!) }))
+    .filter(r => r.distanceKm <= DEMO_RADIUS_KM)
+    .sort((a,b) => a.distanceKm - b.distanceKm || a.name.localeCompare(b.name));
+}
+export function isRestaurantServiceable(location:DeliveryLocation, restaurantId:string) {
+  // City-only estimates are for browsing. Checkout needs a mapped address.
+  return !!knownLocation(location).coordinates && restaurantsForLocation(location).some(r=>r.id===restaurantId);
+}
+export const estimatedDistance = (r:Restaurant) => r.distanceKm < .1 ? 'Under 0.1 km' : `${r.distanceKm.toFixed(1)} km`;
+export const favouriteDishKey = (restaurantId:string,dishId:string) => `${restaurantId}:${dishId}`;
+export const shownPrice = (d:Dish) => d.variants?.[0][1] ?? d.price;
+export function localFood(list:Restaurant[],vegMode:boolean) {
+  return list.flatMap(r=>r.menu.filter(d=>!vegMode||d.diet==='veg').map(d=>({r,d})));
+}
+export function localSuggestions(list:Restaurant[],vegMode:boolean) {
+  // Up to two dishes per restaurant, with bestsellers first. Nearest kitchens
+  // remain first, so the suggestion rail updates whenever the location changes.
+  return list.flatMap(r=>r.menu.filter(d=>!vegMode||d.diet==='veg')
+    .slice().sort((a,b)=>Number(!!b.bestseller)-Number(!!a.bestseller)).slice(0,2)
+    .map(d=>({r,d}))).slice(0,12);
+}

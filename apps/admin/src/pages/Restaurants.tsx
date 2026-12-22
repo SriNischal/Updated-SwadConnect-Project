@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { Badge, Empty, useToast } from '@swad/ui';
+import { useAdmin } from '../store/useAdminStore';
+import type { RestaurantStatus } from '../types';
+import { Table } from '../components/Table';
+import { Filters, Identity, ListSummary, PageHeader, SearchField } from '../components/AdminUI';
+
+export default function Restaurants() {
+  const s = useAdmin();
+  const toast = useToast();
+  const [tab, setTab] = useState<RestaurantStatus>('pending');
+  const [query,setQuery]=useState('');
+  const list=s.rests.filter(r=>r.status===tab&&(r.n+' '+r.area).toLowerCase().includes(query.trim().toLowerCase()));
+  const count = (v: RestaurantStatus) => s.rests.filter((r) => r.status === v).length;
+
+  return (
+    <>
+      <PageHeader title="Restaurants" description="Review restaurant onboarding, approval and commission."/>
+      <section className="card admin-list-panel">
+        <div className="admin-list-toolbar">
+        <Filters label="Restaurant status"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'pending', label: 'Pending approval', count: count('pending') },
+            { value: 'approved', label: 'Approved', count: count('approved') },
+            { value: 'suspended', label: 'Suspended', count: count('suspended') },
+          ]}
+        />
+        <SearchField label="Search restaurants" value={query} onChange={setQuery} placeholder="Search restaurant or area"/>
+        <ListSummary count={list.length} total={count(tab)} noun="restaurants in this status"/>
+        </div>
+        {list.length ? (
+          <Table head={['Restaurant', 'Area', 'FSSAI', 'Rating', 'Commission %', '']}>
+            {list.map((r) => (
+              <tr key={r.id}>
+                <td>
+                  <Identity name={r.n} icon="restaurants"/>
+                </td>
+                <td>{r.area}</td>
+                <td>{r.fssai ? <Badge tone="ok">Checked</Badge> : <Badge>Missing</Badge>}</td>
+                <td>{r.rating}</td>
+                <td>
+                  <input
+                    key={`${r.id}-${r.comm}`}
+                    type="number"
+                    min={0}
+                    max={40}
+                    defaultValue={r.comm}
+                    aria-label={`Commission percent for ${r.n}`}
+                    onBlur={(e) => {
+                      if (+e.target.value === r.comm) return;
+                      s.setCommission(r.id, +e.target.value);
+                      toast('Commission updated');
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                  />
+                </td>
+                <td>
+                  <span className="seg admin-row-actions">
+                    {r.status === 'pending' && (
+                      <>
+                        <button
+                          className="btn go sm"
+                          disabled={!r.fssai}
+                          title={r.fssai ? undefined : 'FSSAI details missing'}
+                          onClick={() => {
+                            s.approveRestaurant(r.id);
+                            toast(`${r.n} approved`);
+                          }}
+                        >
+                          Approve
+                        </button>
+                        <button className="btn bad sm" onClick={() => (s.suspendRestaurant(r.id), toast('Done'))}>
+                          Reject
+                        </button>
+                      </>
+                    )}
+                    {r.status === 'approved' && (
+                      <button className="btn bad sm" onClick={() => (s.suspendRestaurant(r.id), toast('Done'))}>
+                        Suspend
+                      </button>
+                    )}
+                    {r.status === 'suspended' && (
+                      <button className="btn go sm" onClick={() => (s.approveRestaurant(r.id), toast(`${r.n} approved`))}>
+                        Reinstate
+                      </button>
+                    )}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        ) : (
+          <Empty>No matching records in this status.</Empty>
+        )}
+      </section>
+    </>
+  );
+}

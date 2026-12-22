@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { Badge, Field, useToast } from '@swad/ui';
+import { DOC_NAMES } from '../data/constants';
+import { useRider } from '../store/useRiderStore';
+import type { DocKey, RiderProfile } from '../types';
+import { RiderHeading, RiderSection } from '../components/RiderUI';
+import { RiderIcon } from '../components/RiderIcon';
+
+const DOC_STATE=['Not uploaded','Under review','Verified'];
+
+export default function Profile() {
+  const s=useRider();
+  const toast=useToast();
+  const [p,setP]=useState<RiderProfile>(s.p);
+  const [nameError,setNameError]=useState('');
+  const keys=Object.keys(DOC_NAMES) as DocKey[];
+  const verified=keys.filter(k=>s.docs[k]===2).length;
+  const bind=(k:keyof RiderProfile)=>({id:`p_${k}`,value:p[k],onValue:(v:string)=>{setP(old=>({...old,[k]:v}));if(k==='name')setNameError('');}});
+  return <>
+    <RiderHeading title="Profile" description="Manage documents, personal details and payment information."/>
+    <section className="card rider-panel rider-documents">
+      <RiderSection title="Documents" icon="shield" actions={<Badge tone={verified===keys.length?'ok':'warn'}>{verified}/{keys.length} verified</Badge>}/>
+      <progress className="bonus-progress document-progress" max={keys.length} value={verified} aria-label="Documents verified"/>
+      <div className="rider-doc-list">
+        {keys.map(k=><div className="rider-doc" key={k}>
+          <span className="record-icon"><RiderIcon name={s.docs[k]===2?'check':'document'}/></span>
+          <div className="doc-name"><b>{DOC_NAMES[k]}</b><Badge tone={s.docs[k]===2?'ok':s.docs[k]===1?'warn':'mute'}>{DOC_STATE[s.docs[k]]}</Badge></div>
+          {s.docs[k]===0&&<button className="btn alt sm" aria-label={`Upload ${DOC_NAMES[k]}`} onClick={()=>s.uploadDoc(k)}><RiderIcon name="upload"/> Upload</button>}
+        </div>)}
+      </div>
+      <div className="rider-demo-controls"><div><b>Demo verification</b><span className="m">No actual file is uploaded. Verification is simulated.</span></div><button className="btn alt sm" onClick={()=>{s.verifyAll();toast('All documents verified');}}>Demo: verify all</button></div>
+    </section>
+    <form className="rider-profile-form" noValidate onSubmit={e=>{
+      e.preventDefault();
+      if(!p.name.trim()){setNameError('Name is required');document.getElementById('p_name')?.focus();return;}
+      s.saveProfile(p);toast('Profile saved');
+    }}>
+      <div className="rider-profile-grid">
+        <section className="card rider-panel rider-personal">
+          <RiderSection title="Personal and vehicle" icon="profile"/>
+          <div className="form rider-form-fields">
+            <div className="full-field"><Field label="Full name" {...bind('name')} autoComplete="name" aria-invalid={!!nameError} aria-describedby={nameError?'rider-name-error':undefined}/>
+              {nameError&&<p className="rider-field-error" id="rider-name-error" role="alert">{nameError}</p>}
+            </div>
+            <Field label="Phone" type="tel" autoComplete="tel" {...bind('phone')}/>
+            <Field label="Vehicle" {...bind('vehicle')}/>
+            <Field label="Vehicle number" {...bind('plate')}/>
+            <Field label="City" {...bind('city')}/>
+          </div>
+        </section>
+        <div className="rider-profile-secondary">
+          <section className="card rider-panel">
+            <RiderSection title="Bank account" icon="bank"/>
+            <div className="form rider-form-fields">
+              <Field label="Account number" inputMode="numeric" autoComplete="off" {...bind('bank')}/>
+              <Field label="IFSC code" autoComplete="off" {...bind('ifsc')}/>
+            </div>
+            <p className="m rider-footnote">Demo data is stored in this browser. Avoid entering real banking details.</p>
+          </section>
+          <section className="card rider-panel">
+            <RiderSection title="Emergency contact" icon="phone"/>
+            <div className="form rider-form-fields">
+              <Field label="Name" {...bind('emg')}/>
+              <Field label="Phone" type="tel" {...bind('emgp')}/>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div className="rider-save-bar"><button className="btn" type="submit"><RiderIcon name="check"/> Save profile</button></div>
+    </form>
+  </>;
+}
