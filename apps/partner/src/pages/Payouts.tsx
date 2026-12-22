@@ -1,58 +1,26 @@
-import { Empty, StatCard } from '@swad/ui';
+import { Empty, ResponsiveTable } from '@swad/ui';
 import { GST_ON_COMMISSION, inr, longDate, nextWeeklyPayout, restaurantSettlement, sum } from '@swad/shared';
 import { usePartner } from '../store/usePartnerStore';
+import { PartnerHeading, PartnerMetric, PartnerSection } from '../components/PartnerUI';
 
-export default function Payouts() {
-  const s = usePartner();
-  const rows = s.orders
-    .filter((o) => o.st === 'delivered')
-    .reverse()
-    .map((o) => ({ o, ...restaurantSettlement(o.sub, s.commission) }));
-  const sales = sum(rows, (x) => x.o.sub);
-
-  return (
-    <>
-      <h1>Payouts</h1>
-      <div className="grid4">
-        <StatCard label="Next payout" value={inr(sum(rows, (x) => x.net))} hint={`Expected ${longDate(nextWeeklyPayout())}`} />
-        <StatCard label="Gross sales" value={inr(sales)} hint={`${rows.length} delivered orders`} />
-        <StatCard label={`Commission (${s.commission}%)`} value={inr(sum(rows, (x) => x.commission))} hint="Charged by SwadConnect" />
-        <StatCard label="GST on commission" value={inr(sum(rows, (x) => x.gst))} hint={`At ${GST_ON_COMMISSION}%`} />
-      </div>
-      <div className="card">
-        {rows.length ? (
-          <div className="tw">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Order value</th>
-                  <th>Commission</th>
-                  <th>GST</th>
-                  <th>You receive</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((x) => (
-                  <tr key={x.o.id}>
-                    <td>#{x.o.id}</td>
-                    <td>{x.o.cust}</td>
-                    <td>{inr(x.o.sub)}</td>
-                    <td>{inr(x.commission)}</td>
-                    <td>{inr(x.gst)}</td>
-                    <td>
-                      <b>{inr(x.net)}</b>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty>No delivered orders yet. Delivered orders appear here with their commission breakdown.</Empty>
-        )}
-      </div>
-    </>
-  );
+export default function Payouts(){
+  const s=usePartner();
+  const rows=s.orders.filter(o=>o.st==='delivered').reverse().map(o=>({o,...restaurantSettlement(o.sub,s.commission)}));
+  const sales=sum(rows,x=>x.o.sub);
+  return <>
+    <PartnerHeading title="Payouts" description="Review delivered orders, deductions and expected settlement."/>
+    <div className="partner-metrics partner-overview">
+      <PartnerMetric label="Next payout" value={inr(sum(rows,x=>x.net))} hint={`Expected ${longDate(nextWeeklyPayout())}`} icon="wallet" tone="positive"/>
+      <PartnerMetric label="Gross sales" value={inr(sales)} hint={`${rows.length} delivered orders`} icon="money"/>
+      <PartnerMetric label={`Commission (${s.commission}%)`} value={inr(sum(rows,x=>x.commission))} hint="Charged by SwadConnect" icon="document"/>
+      <PartnerMetric label="GST on commission" value={inr(sum(rows,x=>x.gst))} hint={`At ${GST_ON_COMMISSION}%`} icon="document"/>
+    </div>
+    <section className="card partner-panel">
+      <PartnerSection title="Settlement breakdown" icon="orders" description={`${rows.length} completed orders`}/>
+      {rows.length?<div className="partner-table"><ResponsiveTable head={['Order','Customer','Order value','Commission','GST','You receive']}>
+        {rows.map(x=><tr key={x.o.id}><td><b>#{x.o.id}</b></td><td>{x.o.cust}</td><td>{inr(x.o.sub)}</td><td>{inr(x.commission)}</td><td>{inr(x.gst)}</td><td><b className="partner-money">{inr(x.net)}</b></td></tr>)}
+      </ResponsiveTable></div>:<Empty>No delivered orders yet. Delivered orders appear here with their commission breakdown.</Empty>}
+      <p className="m partner-footnote">Payout values are calculated from demo orders. No real settlement is processed.</p>
+    </section>
+  </>;
 }

@@ -1,124 +1,59 @@
 import { Link } from 'react-router-dom';
-import { Badge, Empty, StatCard, Switch, useToast } from '@swad/ui';
+import { Badge, Empty, Switch, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { partnerStats, usePartner } from '../store/usePartnerStore';
 import { OrderRow } from '../components/OrderRow';
 import { DemoControls } from '../components/DemoControls';
+import { PartnerHeading, PartnerMetric, PartnerSection } from '../components/PartnerUI';
+import { PartnerIcon } from '../components/PartnerIcon';
 
-const REOPEN = ['', 'In 1 hour', 'In 2 hours', 'Tomorrow morning'];
-
+const REOPEN=['','In 1 hour','In 2 hours','Tomorrow morning'];
 export default function Overview() {
-  const s = usePartner();
-  const toast = useToast();
-  const t = partnerStats(s);
-  const live = s.orders.filter((o) => !['delivered', 'rejected', 'cancelled'].includes(o.st)).slice(0, 4);
-
-  return (
-    <>
-      <div className="card">
-        <div className="head" style={{ alignItems: 'flex-start' }}>
-          <div>
-            <h1 style={{ margin: 0 }}>{s.p.name}</h1>
-            <div className="m" style={{ margin: '0.375rem 0' }}>
-              {s.p.area}, {s.p.city} {s.approved ? <Badge tone="ok">Approved</Badge> : <Badge>● Approval pending</Badge>}
-            </div>
-            {!s.approved && (
-              <div style={{ color: 'var(--warn)', maxWidth: '23.75rem' }}>
-                Your kitchen is pending. SwadConnect operations must approve it before customers can order.
-              </div>
-            )}
-          </div>
-          <div className="status">
-            <small>Order status</small>
-            <div className="seg" style={{ marginTop: '0.5rem' }}>
-              <button className={`chip${s.accepting ? ' on' : ''}`} onClick={() => (s.setAccepting(true), toast('Accepting orders'))}>
-                Accepting orders
-              </button>
-              <button className={`chip${s.accepting ? '' : ' on'}`} onClick={() => (s.setAccepting(false), toast('Store closed'))}>
-                Closed
-              </button>
-            </div>
-            {!s.accepting && (
-              <div className="m" style={{ marginTop: '0.5rem' }}>
-                Reopens{' '}
-                <select value={s.reopen} onChange={(e) => s.setReopen(e.target.value)} style={{ width: 'auto', padding: '0.375rem 0.625rem' }} aria-label="Reopens">
-                  {REOPEN.map((x) => (
-                    <option key={x} value={x}>
-                      {x || 'when I open it'}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="m" style={{ marginTop: '0.625rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Switch
-                checked={s.auto}
-                label="Auto-accept new orders"
-                onChange={() => {
-                  s.toggleAuto();
-                  toast(!s.auto ? 'New orders will be accepted automatically' : 'Auto-accept off');
-                }}
-              />
-              Auto-accept new orders
-            </div>
-          </div>
+  const s=usePartner();const toast=useToast();const t=partnerStats(s);
+  const live=s.orders.filter(o=>!['delivered','rejected','cancelled'].includes(o.st)).slice().sort((a,b)=>Number(b.st==='placed')-Number(a.st==='placed')||b.at-a.at).slice(0,4);
+  const work=<section className="card partner-panel">
+    <PartnerSection title="Orders needing you" icon="orders" actions={<Link className="link" to="/orders">All orders <PartnerIcon name="chevron"/></Link>} description={`${t.newc} new · ${t.live} live`}/>
+    {live.length?<div className="partner-order-list">{live.map(o=><OrderRow key={o.id} o={o}/>)}</div>:<Empty>No live orders right now. New orders appear here.</Empty>}
+  </section>;
+  const performance=<section className="card partner-panel">
+    <PartnerSection title="Performance" icon="insights"/>
+    <dl className="partner-performance">
+      {[
+        ['Acceptance rate',`${t.acc}%`,'Of orders received'],
+        ['Average prep time',t.prep?`${t.prep} min`:'—','Accepted to ready'],
+        ['Cancellation rate',`${t.canc}%`,'Rejected or cancelled'],
+        ['Average order value',inr(t.aov),`${s.orders.filter(o=>o.st==='delivered').length} delivered`]
+      ].map(([label,value,hint])=><div key={label}><dt>{label}</dt><dd>{value}</dd><p className="m">{hint}</p></div>)}
+    </dl>
+    <Link className="link" to="/insights">View insights <PartnerIcon name="chevron"/></Link>
+  </section>;
+  return <>
+    <PartnerHeading title={s.p.name} description={`${s.p.area}, ${s.p.city}`}><Link className="btn alt sm" to="/profile"><PartnerIcon name="store"/> Restaurant profile</Link></PartnerHeading>
+    <section className={`card partner-store-status${s.approved&&s.accepting?' accepting':''}`} aria-label="Restaurant availability">
+      <div className="partner-store-intro"><span className="partner-section-icon"><PartnerIcon name="store"/></span><div>
+        <div className="partner-store-title"><h2>{!s.approved?'Approval pending':s.accepting?'Accepting orders':'Store closed'}</h2><Badge tone={s.approved?'ok':'warn'}>{s.approved?'Approved':'Pending'}</Badge></div>
+        <p className="m">{!s.approved?'SwadConnect operations must approve your kitchen before customers can order.':s.accepting?'Your kitchen is available for new orders.':'New orders are paused until you reopen.'}</p>
+      </div></div>
+      <div className="partner-store-controls">
+        <div className="partner-toggle-group" role="group" aria-label="Order status">
+          <button className={`chip${s.accepting?' on':''}`} aria-pressed={s.accepting} onClick={()=>{s.setAccepting(true);toast('Accepting orders');}}>Accepting orders</button>
+          <button className={`chip${!s.accepting?' on':''}`} aria-pressed={!s.accepting} onClick={()=>{s.setAccepting(false);toast('Store closed');}}>Closed</button>
         </div>
+        {!s.accepting&&<label className="partner-reopen"><span className="lab">Reopens</span><select aria-label="Reopens" value={s.reopen} onChange={e=>s.setReopen(e.target.value)}>{REOPEN.map(x=><option key={x} value={x}>{x||'When I open it'}</option>)}</select></label>}
+        <div className="partner-switch-row"><span>Auto-accept new orders</span><Switch checked={s.auto} label="Auto-accept new orders" onChange={()=>{s.toggleAuto();toast(!s.auto?'New orders will be accepted automatically':'Auto-accept off');}}/></div>
       </div>
-
-      <div className="grid4">
-        <StatCard label="₹ Today’s earnings" value={inr(t.today)} hint={`After commission · ${inr(t.week)} this week`} />
-        <StatCard label="Delivered today" value={t.del} hint={`${t.placed} orders placed today`} />
-        <StatCard label="Live orders" value={t.live} hint={`${t.newc} awaiting acceptance`} />
-        <StatCard label="★ Rating" value={t.rating} hint={`${s.reviews.length} reviews · ${s.dishes.length} dishes`} />
+    </section>
+    {live.length>0&&work}
+    <section className="partner-overview" aria-label="Today's overview">
+      <PartnerSection title="Today's overview" actions={<Link className="link" to="/payouts">Payouts <PartnerIcon name="chevron"/></Link>}/>
+      <div className="partner-metrics">
+        <PartnerMetric label="Today's earnings" value={inr(t.today)} hint={`After commission · ${inr(t.week)} this week`} icon="money" tone="positive"/>
+        <PartnerMetric label="Delivered today" value={t.del} hint={`${t.placed} orders placed today`} icon="check"/>
+        <PartnerMetric label="Live orders" value={t.live} hint={`${t.newc} awaiting acceptance`} icon="orders" tone={t.newc?'warning':'neutral'}/>
+        <PartnerMetric label="Rating" value={t.rating} hint={`${s.reviews.length} reviews · ${s.dishes.length} dishes`} icon="star" tone="accent"/>
       </div>
-
-      <div className="split">
-        <div className="card">
-          <div className="head">
-            <h2>Orders needing you</h2>
-            <Link className="link" to="/orders">
-              All orders
-            </Link>
-          </div>
-          <div style={{ marginTop: '0.875rem' }}>
-            {live.length ? (
-              live.map((o) => <OrderRow key={o.id} o={o} />)
-            ) : (
-              <Empty>
-                <b style={{ color: 'var(--ink)' }}>No live orders right now.</b>
-                <br />
-                New orders appear here the moment they are placed.
-              </Empty>
-            )}
-          </div>
-        </div>
-        <div className="card">
-          <h2>Performance</h2>
-          <div className="perf">
-            <div>
-              <span className="lab">Acceptance rate</span>
-              <b>{t.acc}%</b>
-              <span className="m">Of orders received</span>
-            </div>
-            <div>
-              <span className="lab">Avg prep time</span>
-              <b>{t.prep ? `${t.prep} min` : '—'}</b>
-              <span className="m">Accepted to ready</span>
-            </div>
-            <div>
-              <span className="lab">Cancellation rate</span>
-              <b>{t.canc}%</b>
-              <span className="m">Rejected or cancelled</span>
-            </div>
-            <div>
-              <span className="lab">Avg order value</span>
-              <b>{inr(t.aov)}</b>
-              <span className="m">{s.orders.filter((o) => o.st === 'delivered').length} delivered</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <DemoControls />
-    </>
-  );
+    </section>
+    {live.length?performance:<div className="partner-two-column">{work}{performance}</div>}
+    <DemoControls/>
+  </>;
 }

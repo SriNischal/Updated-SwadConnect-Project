@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { Modal, useToast } from '@swad/ui';
+import { Modal } from '@swad/ui';
 import type { Dish } from '../../types';
 
 interface Props {
@@ -23,30 +23,37 @@ function resizeImage(file: File): Promise<string> {
       URL.revokeObjectURL(url);
       resolve(c.toDataURL('image/jpeg', 0.7));
     };
-    img.onerror = reject;
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
     img.src = url;
   });
 }
 
 export function DishModal({ dish, sections, onClose, onSave }: Props) {
-  const toast = useToast();
+  const [error, setError] = useState('');
+  const [photoError, setPhotoError] = useState('');
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [d, setD] = useState<Dish>(dish);
   const up = (patch: Partial<Dish>) => setD((x) => ({ ...x, ...patch }));
 
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) up({ img: await resizeImage(f) });
+    if (!f) return;
+    setLoadingPhoto(true);setPhotoError('');
+    try { up({img: await resizeImage(f)}); }
+    catch { setPhotoError('Could not read this image. Choose another photo.'); }
+    finally { setLoadingPhoto(false); e.target.value=''; }
   };
 
   return (
     <Modal
       title={dish.id ? 'Edit dish' : 'Add dish'}
       onClose={onClose}
+      width={720}
       actions={
         <button
-          className="btn"
+          className="btn" disabled={loadingPhoto}
           onClick={() => {
-            if (!d.n.trim()) return toast('Enter a dish name');
+            if (!d.n.trim()) { setError('Enter a dish name'); document.getElementById('m_n')?.focus(); return; }
             onSave({ ...d, n: d.n.trim(), desc: d.desc?.trim(), variants: d.variants?.trim(), addons: d.addons?.trim(), prep: d.prep || 15 });
           }}
         >
@@ -54,12 +61,14 @@ export function DishModal({ dish, sections, onClose, onSave }: Props) {
         </button>
       }
     >
-      <div className="form">
+      <div className="form partner-dish-form">
+        <h3 className="partner-form-group">Dish details</h3>
         <div className="f">
           <label className="lab" htmlFor="m_n">
             Dish name
           </label>
-          <input id="m_n" value={d.n} onChange={(e) => up({ n: e.target.value })} />
+          <input id="m_n" value={d.n} aria-invalid={!!error} aria-describedby={error?"dish-name-error":undefined} onChange={(e) => { up({ n: e.target.value });setError(''); }} />
+          {error&&<p className="partner-field-error" role="alert" id="dish-name-error">{error}</p>}
         </div>
         <div className="f">
           <label className="lab" htmlFor="m_d">
@@ -83,9 +92,11 @@ export function DishModal({ dish, sections, onClose, onSave }: Props) {
           <label className="lab" htmlFor="m_img">
             Photo
           </label>
-          <input id="m_img" type="file" accept="image/*" onChange={onPhoto} />
+          <input id="m_img" type="file" accept="image/*" onChange={onPhoto} disabled={loadingPhoto}/>
+          {loadingPhoto&&<p role="status" className="m">Preparing photo…</p>}{photoError&&<p className="partner-field-error" role="alert">{photoError}</p>}
           {d.img && <img src={d.img} alt="Dish preview" style={{ width: '4rem', height: '4rem', objectFit: 'cover', borderRadius: '0.625rem', marginTop: '0.5rem' }} />}
         </div>
+        <h3 className="partner-form-group">Serving hours and choices</h3>
         <div className="f h6">
           <label className="lab" htmlFor="m_f">
             Available from
@@ -110,6 +121,7 @@ export function DishModal({ dish, sections, onClose, onSave }: Props) {
           </label>
           <textarea id="m_ad" rows={2} placeholder="Extra raita, 20" value={d.addons ?? ''} onChange={(e) => up({ addons: e.target.value })} />
         </div>
+        <h3 className="partner-form-group">Menu organisation</h3>
         <div className="f">
           <label className="lab" htmlFor="m_s">
             Section
