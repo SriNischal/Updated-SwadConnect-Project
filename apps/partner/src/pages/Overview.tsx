@@ -28,7 +28,7 @@ export default function Overview() {
     <Link className="link" to="/insights">View insights <PartnerIcon name="chevron"/></Link>
   </section>;
   return <>
-    <PartnerHeading title={s.p.name} description={`${s.p.area}, ${s.p.city}`}><Link className="btn alt sm" to="/profile"><PartnerIcon name="store"/> Restaurant profile</Link></PartnerHeading>
+    <PartnerHeading title={s.p.name} description={`${s.p.area}, ${s.p.city}`}><Link className="btn alt sm" to="/profile"><PartnerIcon name="store"/> Restaurant profile</Link><Link className="btn alt sm" to="/tools">Business tools</Link></PartnerHeading>
     <section className={`card partner-store-status${s.approved&&s.accepting?' accepting':''}`} aria-label="Restaurant availability">
       <div className="partner-store-intro"><span className="partner-section-icon"><PartnerIcon name="store"/></span><div>
         <div className="partner-store-title"><h2>{!s.approved?'Approval pending':s.accepting?'Accepting orders':'Store closed'}</h2><Badge tone={s.approved?'ok':'warn'}>{s.approved?'Approved':'Pending'}</Badge></div>

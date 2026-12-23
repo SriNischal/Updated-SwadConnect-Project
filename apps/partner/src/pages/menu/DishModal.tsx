@@ -96,6 +96,8 @@ export function DishModal({ dish, sections, onClose, onSave }: Props) {
           {loadingPhoto&&<p role="status" className="m">Preparing photo…</p>}{photoError&&<p className="partner-field-error" role="alert">{photoError}</p>}
           {d.img && <img src={d.img} alt="Dish preview" style={{ width: '4rem', height: '4rem', objectFit: 'cover', borderRadius: '0.625rem', marginTop: '0.5rem' }} />}
         </div>
+        <div className="f h6"><label className="lab">Protein (g per serving, optional)<input type="number" min={0} max={200} step="any" value={d.protein??''} onChange={e=>up({protein:e.target.value===''?undefined:+e.target.value})}/></label></div>
+        <div className="f h6"><label className="lab">Calories (kcal, optional)<input type="number" min={0} max={5000} step="any" value={d.kcal??''} onChange={e=>up({kcal:e.target.value===''?undefined:+e.target.value})}/></label></div>
         <h3 className="partner-form-group">Serving hours and choices</h3>
         <div className="f h6">
           <label className="lab" htmlFor="m_f">

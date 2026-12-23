@@ -1,5 +1,7 @@
+import { connected, CONNECTED } from '../services/connected';
+import type { ServerState } from '@swad/shared';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { inr } from '@swad/shared';
 import { createSeed } from '../data/seed';
@@ -160,6 +162,35 @@ export const useAdmin = create<AdminState>()(
           if (a) s.log.unshift(entry(`Removed admin ${a.n}`));
         }),
     })),
-    { name: 'swad_admin_v2', version: 1 },
+    { name: 'swad_admin_v2', version: 1, ...(CONNECTED ? {storage:createJSONStorage(()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}}))} : {}) },
   ),
 );
+
+export function applyConnectedState(snapshot:ServerState, initial:boolean) {
+  useAdmin.setState(snapshot as Partial<AdminData>);
+}
+export function resetConnectedState(){useAdmin.setState({signedOut:true});}
+if(CONNECTED){
+  useAdmin.setState({
+    signOut:()=>{void connected.signOut();},
+    signIn:()=>{},
+    cancelOrder:(...args:Parameters<Actions['cancelOrder']>)=>connected.send('cancelOrder',...args),
+    assignRider:(...args:Parameters<Actions['assignRider']>)=>connected.send('assignRider',...args),
+    approveRestaurant:(...args:Parameters<Actions['approveRestaurant']>)=>connected.send('approveRestaurant',...args),
+    suspendRestaurant:(...args:Parameters<Actions['suspendRestaurant']>)=>connected.send('suspendRestaurant',...args),
+    setCommission:(...args:Parameters<Actions['setCommission']>)=>connected.send('setCommission',...args),
+    verifyRider:(...args:Parameters<Actions['verifyRider']>)=>connected.send('verifyRider',...args),
+    suspendRider:(...args:Parameters<Actions['suspendRider']>)=>connected.send('suspendRider',...args),
+    collectCash:(...args:Parameters<Actions['collectCash']>)=>connected.send('collectCash',...args),
+    toggleBlockCustomer:(...args:Parameters<Actions['toggleBlockCustomer']>)=>connected.send('toggleBlockCustomer',...args),
+    markPaid:(...args:Parameters<Actions['markPaid']>)=>connected.send('markPaid',...args),
+    replyTicket:(...args:Parameters<Actions['replyTicket']>)=>connected.send('replyTicket',...args),
+    resolveTicket:(...args:Parameters<Actions['resolveTicket']>)=>connected.send('resolveTicket',...args),
+    toggleZone:(...args:Parameters<Actions['toggleZone']>)=>connected.send('toggleZone',...args),
+    setSetting:(...args:Parameters<Actions['setSetting']>)=>connected.send('setSetting',...args),
+    saveSettings:(...args:Parameters<Actions['saveSettings']>)=>connected.send('saveSettings',...args),
+    addAdmin:(...args:Parameters<Actions['addAdmin']>)=>connected.send('addAdmin',...args),
+    removeAdmin:(...args:Parameters<Actions['removeAdmin']>)=>connected.send('removeAdmin',...args),
+    resetDemo:()=>{},
+  });
+}

@@ -13,21 +13,11 @@ export function RestaurantCard({ r }: { r: Restaurant }) {
       <Link className="card-link" to={`/r/${r.id}`}>
         <div className="pic"><Img src={r.img} alt="" /></div>
         <div className="body">
-          <h3>{r.name}</h3>
-          <div className="rating restaurant-rating">
-            <span className="rating-score"><span className="star" aria-hidden="true">★</span> {r.rating.toFixed(1)}</span>
-            <span className="rating-cost">{inr(r.costForTwo)} for two</span>
-          </div>
-          {r.offer && <span className="offer"><Icon name="percent" /> {r.offer}</span>}
-          <div className="m" style={{ fontSize: '1.0625rem' }}>{r.cuisines.join(' · ')}</div>
-          <div className="seg">
-            <span className="tag"><Icon name="clock" /> {r.eta} min</span>
-            <span className="tag">{r.area}</span>
-            {r.pureVeg && <span className="tag" style={{color:'var(--veg)'}}><Icon name="leaf"/> Pure veg</span>}
-            {r.highProtein && <span className="tag"><Icon name="dumbbell"/> High protein</span>}
-          </div>
-          <div className="m restaurant-distance"><Icon name="pin"/> {estimatedDistance(r)} away · estimated</div>
-          <div className="m restaurant-verified"><Icon name="shield" style={{color:'var(--ok)'}}/> Sample kitchen</div>
+          <div className="restaurant-title-row"><h3>{r.name}</h3></div>
+          <div className="restaurant-meta"><span className="rating-score" aria-label={r.rating.toFixed(1)+" stars"}><Icon name="star" filled/> {r.ratingCount==='0'?'New':r.rating.toFixed(1)}</span><span><Icon name="clock"/> {r.eta} min</span><span><Icon name="pin"/> {estimatedDistance(r)}</span><span>{inr(r.costForTwo)} for two</span></div>
+          <div className="restaurant-cuisine">{r.cuisines.join(' · ')} <span className="area-label">· {r.area}</span></div>
+          {(r.pureVeg||r.highProtein)&&<div className="restaurant-diet">{r.pureVeg&&<span><Icon name="leaf"/> Pure veg</span>}{r.highProtein&&<span><Icon name="dumbbell"/> Protein picks</span>}</div>}
+          {r.offer&&<div className="restaurant-offer"><Icon name="ticket"/> <span>{r.offer}</span></div>}
         </div>
       </Link>
       <FavouriteButton restaurantId={r.id} name={r.name}/>

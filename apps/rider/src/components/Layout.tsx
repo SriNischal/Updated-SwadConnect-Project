@@ -1,6 +1,7 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { DisplaySettings, Modal, SignedOut, useApplyTheme, useMeasuredHeight } from '@swad/ui';
+import { RiderLocationShare, DisplaySettings, Modal, SignedOut, useApplyTheme, useMeasuredHeight } from '@swad/ui';
 import { activeDelivery, isVerified, useRider } from '../store/useRiderStore';
 import { RiderIcon, type RiderIconName } from './RiderIcon';
 
@@ -11,6 +12,7 @@ const items: NavItem[] = [
   { to: '/earnings', label: 'Earnings', mobileLabel: 'Pay', icon: 'wallet' },
   { to: '/incentives', label: 'Incentives', icon: 'reward' },
   { to: '/profile', label: 'Profile', icon: 'profile' },
+  { to: '/tools', label: 'Rider tools', icon: 'shield' },
   { to: '/help', label: 'Help', icon: 'help' },
 ];
 function DesktopNavigation({ jobs }: { jobs: number }) {
@@ -44,12 +46,13 @@ function RiderShell() {
   useMeasuredHeight(navRef,'--nav-space');
   useEffect(()=>{window.scrollTo(0,0);setMore(false);setAccount(false);},[pathname]);
 
-  const current=items.find(item=>item.to===pathname);
-  const hasJob=!!activeDelivery(s);
+  const current=items.find(item=>(item.to===pathname||(item.to!=="/"&&pathname.startsWith(item.to+"/"))));
+  const active=activeDelivery(s);
+  const hasJob=!!active;
   const requests=s.orders.filter(o=>o.st==='req').length;
   const jobs=(hasJob?1:0)+requests;
   const initials=s.p.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || 'R';
-  const otherActive=items.slice(3).some(item=>item.to===pathname);
+  const otherActive=items.slice(3).some(item=>(item.to===pathname||(item.to!=="/"&&pathname.startsWith(item.to+"/"))));
   const next=s.theme==='dark'?'light':'dark';
 
   return <div className={`rider-shell${collapsed?' rider-sidebar-collapsed':''}`}>
@@ -80,6 +83,7 @@ function RiderShell() {
           <span className="rider-section-icon"><RiderIcon name="shield"/></span><div><b>Verify your documents</b><p className="m">Complete verification before going online.</p></div>
           <Link className="btn alt sm" to="/profile">Open profile <RiderIcon name="chevron"/></Link>
         </div>}
+        {CONNECTED&&active&&<RiderLocationShare key={active.id} client={connected} orderId={active.id} destination={active.st==='picked'||active.st==='atCust'?active.ca:active.ra}/>}
         <Outlet/>
       </main>
     </div>

@@ -47,6 +47,8 @@ const P: Record<string, string> = {
   repeat: 'M4 12a7 7 0 0 1 12-5l2 2 M20 12a7 7 0 0 1-12 5l-2-2 M18 4v5h-5 M6 20v-5h5',
   share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M8.6 13.5l6.8 4 M15.4 6.5l-6.8 4',
   dumbbell: 'M6 7v10 M3 9v6 M18 7v10 M21 9v6 M6 12h12',
+  sliders: 'M4 7h16 M4 17h16 M9 4v6 M15 14v6',
+  sort: 'M7 4v16 M4 17l3 3 3-3 M13 6h7 M13 11h5 M13 16h3',
   chat: 'M4 5h16v11H9l-5 4z',
 };
 

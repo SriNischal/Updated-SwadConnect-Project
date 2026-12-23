@@ -1,3 +1,4 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useToast } from '@swad/ui';
 import { usePartner } from '../store/usePartnerStore';
 import { beep } from '../lib/beep';
@@ -7,6 +8,7 @@ import { PartnerIcon } from './PartnerIcon';
 export function DemoControls() {
   const s=usePartner();
   const toast=useToast();
+  if(CONNECTED)return null;
   return <section className="partner-demo-controls" aria-label="Demo controls">
     <div><b>Demo controls</b><span className="m">Simulate approval and customer orders for testing.</span></div>
     <div className="seg">

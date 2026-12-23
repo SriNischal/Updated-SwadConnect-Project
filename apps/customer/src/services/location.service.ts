@@ -1,5 +1,6 @@
 import type { Coordinates, DeliveryLocation } from '../types';
 import { knownLocation } from '../data/locations';
+import { loadGoogleMaps } from '@swad/ui';
 
 // Optional Maps JS API + Places (New) browser integration. The Google widget
 // handles provider branding, autocomplete keyboard interaction and session tokens.
@@ -15,35 +16,7 @@ export type ResolvedLocation = { location: DeliveryLocation; formattedAddress?: 
 
 const key=import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
 export const hasPlacesKey=!!key;
-let loading:Promise<MapsApi>|undefined;
-function maps():Promise<MapsApi> {
-  const w=window as MapsWindow;
-  if (w.google?.maps?.importLibrary) return Promise.resolve(w.google.maps);
-  if (!key) return Promise.reject(new Error('Google Maps address search is not configured.'));
-  if (loading) return loading;
-  loading=new Promise<MapsApi>((resolve,reject)=>{
-    const script=document.createElement('script');
-    const fail=()=>{
-      clearTimeout(timeout);
-      delete w.swadMapsReady;
-      script.remove();
-      loading=undefined;
-      reject(new Error('Google Maps address search unavailable. Use manual entry.'));
-    };
-    const timeout=window.setTimeout(fail,15000);
-    w.swadMapsReady=()=>{
-      clearTimeout(timeout);
-      delete w.swadMapsReady;
-      if (w.google?.maps?.importLibrary) resolve(w.google.maps);
-      else fail();
-    };
-    script.async=true;
-    script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({key, v:'weekly', loading:'async', region:'IN', language:'en', callback:'swadMapsReady'}).toString();
-    script.onerror=fail;
-    document.head.append(script);
-  });
-  return loading;
-}
+const maps=()=>loadGoogleMaps(key);
 
 function parseComponents(parts:Component[],point:Coordinates,source:'gps'|'google'):DeliveryLocation {
   const find=(...types:string[])=>{

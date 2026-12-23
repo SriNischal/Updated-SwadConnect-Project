@@ -56,9 +56,10 @@ function AdminShell(){
       {to:'/payouts',label:'Payouts',icon:'payouts'},
       {to:'/support',label:'Support',icon:'support',count:p.tickets},
       {to:'/settings',label:'Settings',icon:'settings'},
+      {to:'/tools',label:'Platform tools',icon:'activity'},
     ]},
   ];
-  const current=groups.flatMap(g=>g.items).find(i=>i.to===pathname);
+  const current=groups.flatMap(g=>g.items).find(i=>(i.to===pathname||(i.to!=="/"&&pathname.startsWith(i.to+"/"))));
   const next=s.theme==='dark'?'light':'dark';
   const brand=<span className="admin-brand"><span className="admin-brand-word">Swad<b>Connect</b></span><span className="admin-brand-caption">Admin console</span></span>;
   return <div className={`admin-shell${collapsed?' sidebar-collapsed':''}`}>

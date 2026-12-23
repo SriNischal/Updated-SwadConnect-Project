@@ -48,6 +48,11 @@ export interface Restaurant {
   hasEgg?: boolean;
   highProtein?: boolean;
   menu: Dish[];
+  accepting?:boolean;
+  deliveryFee?:number;
+  minimumOrder?:number;
+  radius?:number;
+  reviews?:{name:string;stars:number;text:string;when:string}[];
 }
 
 export interface City {
@@ -106,6 +111,10 @@ export interface CustomerOrder {
   handoverCode: string;
   rider: { name: string; vehicle: string; rating: number };
   cancelled?: boolean;
+  serverStage?:TrackStage;
+  serverStatus?:string;
+  canCancel?:boolean;
+  etaMinutes?:number;
   rating?: { food: number; rider: number; text: string };
 }
 

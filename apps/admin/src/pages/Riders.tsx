@@ -1,3 +1,4 @@
+import { CONNECTED } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
@@ -50,7 +51,7 @@ export default function Riders() {
                   <span className="seg admin-row-actions">
                     {r.kyc === 'pending' && (
                       <>
-                        <button className="btn go sm" onClick={() => (s.verifyRider(r.id), toast(`${r.n} verified`))}>
+                        <button className="btn go sm" onClick={() => (!CONNECTED||window.confirm('Confirm that you completed offline rider document review.'))&&(s.verifyRider(r.id), toast(`${r.n} verified`))}>
                           Verify
                         </button>
                         <button className="btn bad sm" onClick={() => (s.suspendRider(r.id), toast('Done'))}>
@@ -71,7 +72,7 @@ export default function Riders() {
                       </>
                     )}
                     {r.kyc === 'suspended' && (
-                      <button className="btn go sm" onClick={() => (s.verifyRider(r.id), toast(`${r.n} verified`))}>
+                      <button className="btn go sm" onClick={() => (!CONNECTED||window.confirm('Confirm that you completed offline rider document review.'))&&(s.verifyRider(r.id), toast(`${r.n} verified`))}>
                         Reinstate
                       </button>
                     )}

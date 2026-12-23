@@ -1,7 +1,4 @@
-/**
- * API contract for the rider app. Not called yet; the store uses demo data.
- * Endpoints live in backend/app/api/v1/endpoints/rider.py.
- */
+/** Legacy prototype REST contract kept for reference. Connected mode uses services/connected.ts and the authenticated role-state / named-action API. Do not call unimplemented legacy paths. */
 import { api } from './api';
 import type { Delivery, DeliveryStatus, DocKey, RiderProfile, Ticket } from '../types';
 

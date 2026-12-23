@@ -1,0 +1,54 @@
+SwadConnect connected integrations update
+Compared with SwadConnect-All-Apps-UI-Feature-Expansion.zip
+
+MODIFIED README.md
+MODIFIED apps/admin/.env.example
+MODIFIED apps/admin/src/pages/Orders.tsx
+MODIFIED apps/admin/src/pages/PlatformTools.tsx
+MODIFIED apps/customer/src/pages/Checkout.tsx
+MODIFIED apps/customer/src/pages/Services.tsx
+MODIFIED apps/customer/src/pages/Track.tsx
+MODIFIED apps/customer/src/services/location.service.ts
+ADDED    apps/customer/src/services/payment.service.ts
+MODIFIED apps/partner/.env.example
+MODIFIED apps/partner/src/pages/BusinessTools.tsx
+MODIFIED apps/partner/src/pages/Profile.tsx
+MODIFIED apps/partner/src/types.ts
+MODIFIED apps/rider/.env.example
+MODIFIED apps/rider/src/components/Layout.tsx
+MODIFIED apps/rider/src/pages/RiderTools.tsx
+MODIFIED backend/.env.example
+MODIFIED backend/README.md
+MODIFIED backend/app/connected/actions.py
+MODIFIED backend/app/connected/api.py
+ADDED    backend/app/connected/auth_extensions.py
+MODIFIED backend/app/connected/db.py
+MODIFIED backend/app/connected/domain.py
+ADDED    backend/app/connected/extensions_schema.py
+ADDED    backend/app/connected/feature_contract.json
+ADDED    backend/app/connected/notifications.py
+ADDED    backend/app/connected/payments.py
+ADDED    backend/app/connected/providers.py
+ADDED    backend/app/connected/push_worker.py
+ADDED    backend/app/connected/tracking.py
+ADDED    backend/app/connected/workflows.py
+MODIFIED backend/app/main.py
+ADDED    backend/requirements-integrations.txt
+ADDED    backend/tests/test_integrations.py
+MODIFIED docs/connected-backend.md
+ADDED    docs/connected-integrations.md
+MODIFIED packages/shared/src/api/connected.ts
+MODIFIED packages/ui/src/components/ConnectedGate.tsx
+ADDED    packages/ui/src/components/CouponManager.tsx
+MODIFIED packages/ui/src/components/FeatureCenter.tsx
+ADDED    packages/ui/src/components/IntegrationStatus.tsx
+ADDED    packages/ui/src/components/LiveTracking.tsx
+ADDED    packages/ui/src/components/NotificationPanel.tsx
+ADDED    packages/ui/src/components/PaymentLedger.tsx
+ADDED    packages/ui/src/components/PhoneVerification.tsx
+ADDED    packages/ui/src/components/WorkflowReview.tsx
+MODIFIED packages/ui/src/index.ts
+MODIFIED scripts/feature_render_smoke.mjs
+MODIFIED scripts/feature_ui_smoke.py
+
+ADDED    CHANGES-integrations.txt (this change manifest)

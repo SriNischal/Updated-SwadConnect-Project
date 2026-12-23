@@ -39,6 +39,8 @@ export interface Ticket {
   id: number;
   s: string;
   m: string;
+  status?:string;
+  reply?:string;
 }
 
 export interface RiderData {

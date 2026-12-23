@@ -1,11 +1,13 @@
+import { Link } from 'react-router-dom';
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
-import { Field, Switch, useToast } from '@swad/ui';
+import { Field, Switch, useToast, loadGoogleMaps } from '@swad/ui';
 import { usePartner } from '../store/usePartnerStore';
 import type { RestaurantProfile } from '../types';
 import { PartnerHeading, PartnerSection } from '../components/PartnerUI';
 import { PartnerIcon } from '../components/PartnerIcon';
 
-type TextKey = { [K in keyof RestaurantProfile]: RestaurantProfile[K] extends boolean ? never : K }[keyof RestaurantProfile];
+type TextKey = { [K in keyof RestaurantProfile]-?: RestaurantProfile[K] extends string|number ? K : never }[keyof RestaurantProfile];
 
 export default function Profile() {
   const s = usePartner();
@@ -13,6 +15,32 @@ export default function Profile() {
   const [p, setP] = useState<RestaurantProfile>(s.p);
   const [leave, setLeave] = useState(s.leave);
   const [error,setError]=useState('');
+  const [mapStatus,setMapStatus]=useState('');
+  const [locating,setLocating]=useState(false);
+  const mapKey=import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+  async function geocodeKitchen(){
+    if(!p.street.trim()||!p.city.trim()||!p.area.trim()){setMapStatus('Enter street, area and city first.');return;}
+    const address=[p.street,p.area,p.city,p.pin,'India'].filter(Boolean).join(', ');
+    setLocating(true);setMapStatus('Finding kitchen address…');
+    try{
+      const maps=await loadGoogleMaps(mapKey);
+      const lib=await maps.importLibrary('geocoding') as {Geocoder:new()=>{geocode:(o:{address:string;region:string})=>Promise<{results:{formatted_address:string;geometry:{location:{lat:()=>number;lng:()=>number}}}[]}>}};
+      const result=await new lib.Geocoder().geocode({address,region:'IN'});
+      const point=result.results[0];
+      if(!point)throw new Error('No address match found.');
+      setP(old=>({...old,coordinates:{lat:point.geometry.location.lat(),lng:point.geometry.location.lng()}}));
+      setMapStatus('Matched '+point.formatted_address+'. Verify the pin before saving.');
+    }catch(e){setMapStatus(e instanceof Error?e.message:'Unable to find location. Enter coordinates manually.');}
+    finally{setLocating(false);}
+  }
+  function useKitchenGps(){
+    if(!navigator.geolocation||!window.isSecureContext){setMapStatus('GPS requires permission and HTTPS or localhost.');return;}
+    setLocating(true);setMapStatus('Requesting location permission…');
+    navigator.geolocation.getCurrentPosition(pos=>{
+      setP(old=>({...old,coordinates:{lat:pos.coords.latitude,lng:pos.coords.longitude}}));
+      setMapStatus('GPS pin added. Confirm you are at the kitchen before saving.');setLocating(false);
+    },()=>{setMapStatus('Could not get GPS location. You can use the address or enter coordinates manually.');setLocating(false);},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  }
 
   const bind = (k: TextKey, type = 'text') => ({
     id: `p_${k}`,
@@ -24,11 +52,13 @@ export default function Profile() {
   return (
     <>
       <PartnerHeading title="Restaurant profile" description="Manage your storefront, address, contact details and opening hours."/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/verification">Document verification</Link><Link className="btn alt sm" to="/tools/service-area">Delivery area</Link></div>
       <div className="partner-profile-grid">
       <section className="card partner-panel partner-profile-store">
         <PartnerSection title="Basics" icon="store"/>
         <div className="form partner-profile-fields">
           <div className="f"><Field label="Restaurant name" {...bind('name')} aria-invalid={!!error} aria-describedby={error?"restaurant-name-error":undefined}/>{error&&<p className="partner-field-error" role="alert" id="restaurant-name-error">{error}</p>}</div>
+          {CONNECTED&&<div className="f"><label className="lab">FSSAI licence reference<input value={p.fssaiNumber??''} onChange={e=>setP({...p,fssaiNumber:e.target.value})}/></label><p className="m">Admin reviews the licence offline before approval.</p></div>}
           <Field label="Cuisines" span="h6" placeholder="Comma separated, e.g. Biryani, Mughlai" {...bind('cuisines')} />
           <div className="f">
             <label className="lab" htmlFor="p_desc">
@@ -56,6 +86,7 @@ export default function Profile() {
           <Field label="Area" span="h4" {...bind('area')} />
           <Field label="City" span="h4" {...bind('city')} />
           <Field label="Pincode" span="h4" {...bind('pin')} />
+          {CONNECTED&&<><div className="f h6"><label className="lab">Latitude (optional)<input type="number" step="any" min={-90} max={90} value={p.coordinates?.lat??''} onChange={e=>setP({...p,coordinates:e.target.value?{lat:Number(e.target.value),lng:p.coordinates?.lng??0}:null})}/></label></div><div className="f h6"><label className="lab">Longitude (optional)<input type="number" step="any" min={-180} max={180} value={p.coordinates?.lng??''} onChange={e=>setP({...p,coordinates:e.target.value?{lng:Number(e.target.value),lat:p.coordinates?.lat??0}:null})}/></label></div><p className="m f">Provide accurate kitchen coordinates for nearest-first delivery searches. Without a pin, delivery is limited to the same locality.</p><div className="f sc-feature-actions"><button type="button" className="btn alt" disabled={locating} onClick={useKitchenGps}>Use kitchen GPS</button>{mapKey&&<button type="button" className="btn alt" disabled={locating} onClick={()=>void geocodeKitchen()}>Find address on Google Maps</button>}{p.coordinates&&<a className="btn alt" target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.coordinates.lat+','+p.coordinates.lng)}>Verify pin</a>}{p.coordinates&&<button type="button" className="btn alt" onClick={()=>{setP(old=>({...old,coordinates:null}));setMapStatus('Kitchen pin cleared.')}}>Clear pin</button>}</div>{mapStatus&&<p className="m f" role="status">{mapStatus}</p>}</>}
         </div>
       </section>
       <section className="card partner-panel partner-profile-clock">
@@ -86,8 +117,9 @@ export default function Profile() {
       <div className="partner-save-bar"><button
         className="btn"
         
-        onClick={() => {
+        onClick={async () => {
           if(!p.name.trim()){setError('Restaurant name is required');document.getElementById('p_name')?.focus();return;}
+          if(CONNECTED){try{await connected.command('saveProfile',[p]);toast('Restaurant profile saved');}catch{}return;}
           s.saveProfile(p);
           toast('Profile saved');
         }}

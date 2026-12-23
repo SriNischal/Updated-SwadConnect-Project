@@ -1,3 +1,4 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Modal, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
@@ -18,8 +19,8 @@ export function OrderRow({ o }: { o: PartnerOrder }) {
   const actions={
     placed:<><button className="btn go" onClick={()=>setModal('accept')}><PartnerIcon name="check"/> Accept</button><button className="btn bad" onClick={()=>setModal('reject')}>Reject</button></>,
     accepted:<button className="btn" onClick={()=>move('ready')}><PartnerIcon name="check"/> Mark ready</button>,
-    ready:<button className="btn alt" onClick={()=>move('picked')}>Demo: rider picks up</button>,
-    picked:<button className="btn alt" onClick={()=>move('delivered')}>Demo: delivered</button>,
+    ready:CONNECTED?null:<button className="btn alt" onClick={()=>move('picked')}>Demo: rider picks up</button>,
+    picked:CONNECTED?null:<button className="btn alt" onClick={()=>move('delivered')}>Demo: delivered</button>,
     delivered:null,rejected:null,cancelled:null
   }[o.st];
   return <article className={`partner-order-card order-${o.st}`} aria-label={`Order #${o.id}`}>
@@ -41,8 +42,8 @@ export function OrderRow({ o }: { o: PartnerOrder }) {
       <div className="partner-prep-options">{PREP_TIMES.map(x=><button key={x} className="chip" onClick={()=>{s.acceptOrder(o.id,x);setModal(null);toast(`Accepted. Prep time ${x} min`);}}>{x} min</button>)}</div>
     </Modal>}
     {modal==='reject'&&<Modal title={`Reject order #${o.id}`} onClose={()=>setModal(null)}>
-      <p className="m">Choose a reason. The customer refund is simulated in this demo.</p>
-      <div className="partner-option-list">{REJECT_REASONS.map(r=><button key={r} className="btn alt" onClick={()=>{s.rejectOrder(o.id,r);setModal(null);toast('Order rejected. Customer refunded.');}}>{r}</button>)}</div>
+      <p className="m">{CONNECTED?"Choose a reason. The customer will see the rejection.":"Choose a reason. The customer refund is simulated in this demo."}</p>
+      <div className="partner-option-list">{REJECT_REASONS.map(r=><button key={r} className="btn alt" onClick={()=>{s.rejectOrder(o.id,r);setModal(null);toast(CONNECTED?'Order rejection submitted':'Order rejected. Customer refunded.');}}>{r}</button>)}</div>
     </Modal>}
   </article>;
 }

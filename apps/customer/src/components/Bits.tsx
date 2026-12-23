@@ -3,7 +3,7 @@ import type { Diet } from '../types';
 import { Icon } from './Icon';
 
 /** Image with a styled placeholder if the photo is missing or fails to load. */
-export function Img({ src, alt, style, className }: { src?: string; alt: string; style?: CSSProperties; className?: string }) {
+export function Img({ src, alt, style, className, priority=false }: { src?: string; alt: string; style?: CSSProperties; className?: string; priority?:boolean }) {
   const [failedSrc, setFailedSrc] = useState<string>();
   if (!src || failedSrc === src)
     return (
@@ -11,7 +11,7 @@ export function Img({ src, alt, style, className }: { src?: string; alt: string;
         {alt || <Icon name="image" style={{ width: '1.75rem', height: '1.75rem', opacity: 0.65 }} />}
       </div>
     );
-  return <img src={src} alt={alt} loading="lazy" style={style} className={className} onError={() => setFailedSrc(src)} />;
+  return <img src={src} alt={alt} loading={priority?"eager":"lazy"} decoding="async" fetchPriority={priority?"high":undefined} style={style} className={className} onError={() => setFailedSrc(src)} />;
 }
 
 const DIET_LABEL: Record<Diet, string> = { veg: 'Vegetarian', egg: 'Contains egg', nonveg: 'Non-vegetarian' };

@@ -1,0 +1,20 @@
+-- indexes for the existing access patterns and foreign keys
+CREATE INDEX IF NOT EXISTS users_role ON users(role,blocked);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS restaurants_owner ON restaurants(owner_id);
+CREATE INDEX IF NOT EXISTS restaurants_open ON restaurants(status,accepting);
+CREATE INDEX IF NOT EXISTS addresses_customer ON addresses(customer_id,added_seq);
+CREATE INDEX IF NOT EXISTS orders_rider ON orders(rider_id,status);
+CREATE INDEX IF NOT EXISTS orders_status ON orders(status,id);
+CREATE INDEX IF NOT EXISTS order_events_order ON order_events(order_id,at);
+CREATE INDEX IF NOT EXISTS restaurant_resources_owner_kind ON restaurant_resources(restaurant_id,kind);
+CREATE INDEX IF NOT EXISTS tickets_user ON tickets(user_id,at);
+CREATE INDEX IF NOT EXISTS tickets_restaurant ON tickets(restaurant_id,at);
+CREATE INDEX IF NOT EXISTS cash_records_rider ON cash_records(rider_id,at);
+CREATE INDEX IF NOT EXISTS payment_intents_customer ON payment_intents(customer_id,created_at);
+CREATE INDEX IF NOT EXISTS payment_intents_created ON payment_intents(created_at);
+CREATE INDEX IF NOT EXISTS push_devices_session ON push_devices(session_digest);
+CREATE INDEX IF NOT EXISTS push_devices_user ON push_devices(user_id);
+CREATE INDEX IF NOT EXISTS coupon_redemptions_code ON coupon_redemptions(code);
+CREATE INDEX IF NOT EXISTS otp_challenges_expiry ON otp_challenges(expires);
+CREATE INDEX IF NOT EXISTS feature_requests_status ON feature_requests(status,id);

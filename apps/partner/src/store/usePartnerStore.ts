@@ -1,5 +1,7 @@
+import { connected, CONNECTED } from '../services/connected';
+import type { ServerState } from '@swad/shared';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { DAY, pick, type OrderStatus } from '@swad/shared';
 import { DEFAULT_DATA, DEMO_CUSTOMERS, DEMO_NOTES, DEMO_REVIEWS, STATUS_LABEL } from '../data/constants';
@@ -49,7 +51,7 @@ export function partnerStats(s: PartnerData) {
   const del = O.filter((o) => o.st === 'delivered');
   const today = del.filter((o) => Date.now() - o.at < DAY);
   const week = del.filter((o) => Date.now() - o.at < 7 * DAY);
-  const net = (a: typeof O) => a.reduce((x, o) => x + o.sub * (1 - s.commission / 100), 0);
+  const net = (a: typeof O) => a.reduce((x, o) => x + (o.settlement?.net??o.sub * (1 - s.commission / 100)), 0);
   const recv = O.length;
   const acc = O.filter((o) => o.st !== 'placed' && o.st !== 'rejected').length;
   const canc = O.filter((o) => o.st === 'rejected' || o.st === 'cancelled').length;
@@ -185,6 +187,43 @@ export const usePartner = create<PartnerState>()(
       saveProfile: (p) => set((s) => void (s.p = p)),
       setLeave: (date) => set((s) => void (s.leave = date)),
     })),
-    { name: 'swad_partner_v2', version: 1 },
+    { name: 'swad_partner_v2', version: 1, ...(CONNECTED ? {storage:createJSONStorage(()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}}))} : {}) },
   ),
 );
+
+export function applyConnectedState(snapshot:ServerState, initial:boolean) {
+  usePartner.setState(snapshot as Partial<PartnerData>);
+}
+export function resetConnectedState(){usePartner.setState({signedOut:true});}
+if(CONNECTED){
+  usePartner.setState({
+    signOut:()=>{void connected.signOut();},
+    signIn:()=>{},
+    setAccepting:(...args:Parameters<Actions['setAccepting']>)=>connected.send('setAccepting',...args),
+    setReopen:(...args:Parameters<Actions['setReopen']>)=>connected.send('setReopen',...args),
+    toggleAuto:(...args:Parameters<Actions['toggleAuto']>)=>connected.send('toggleAuto',...args),
+    acceptOrder:(...args:Parameters<Actions['acceptOrder']>)=>connected.send('acceptOrder',...args),
+    rejectOrder:(...args:Parameters<Actions['rejectOrder']>)=>connected.send('rejectOrder',...args),
+    addSection:(...args:Parameters<Actions['addSection']>)=>connected.send('addSection',...args),
+    removeSection:(...args:Parameters<Actions['removeSection']>)=>connected.send('removeSection',...args),
+    saveDish:(...args:Parameters<Actions['saveDish']>)=>connected.send('saveDish',...args),
+    deleteDish:(...args:Parameters<Actions['deleteDish']>)=>connected.send('deleteDish',...args),
+    snoozeDish:(...args:Parameters<Actions['snoozeDish']>)=>connected.send('snoozeDish',...args),
+    restockDish:(...args:Parameters<Actions['restockDish']>)=>connected.send('restockDish',...args),
+    importDishes:(...args:Parameters<Actions['importDishes']>)=>connected.send('importDishes',...args),
+    replyReview:(...args:Parameters<Actions['replyReview']>)=>connected.send('replyReview',...args),
+    addOffer:(...args:Parameters<Actions['addOffer']>)=>connected.send('addOffer',...args),
+    toggleOffer:(...args:Parameters<Actions['toggleOffer']>)=>connected.send('toggleOffer',...args),
+    deleteOffer:(...args:Parameters<Actions['deleteOffer']>)=>connected.send('deleteOffer',...args),
+    addAd:(...args:Parameters<Actions['addAd']>)=>connected.send('addAd',...args),
+    toggleAd:(...args:Parameters<Actions['toggleAd']>)=>connected.send('toggleAd',...args),
+    deleteAd:(...args:Parameters<Actions['deleteAd']>)=>connected.send('deleteAd',...args),
+    addStaff:(...args:Parameters<Actions['addStaff']>)=>connected.send('addStaff',...args),
+    deleteStaff:(...args:Parameters<Actions['deleteStaff']>)=>connected.send('deleteStaff',...args),
+    addTicket:(...args:Parameters<Actions['addTicket']>)=>connected.send('addTicket',...args),
+    saveProfile:(...args:Parameters<Actions['saveProfile']>)=>connected.send('saveProfile',...args),
+    setLeave:(...args:Parameters<Actions['setLeave']>)=>connected.send('setLeave',...args),
+    moveOrder:(...args:Parameters<Actions['moveOrder']>)=>connected.submit('moveOrder',...args),
+    toggleApproved:()=>{},placeTestOrder:()=> 'Live orders are received from SwadConnect',
+  });
+}

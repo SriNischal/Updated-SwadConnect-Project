@@ -1,17 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { ToastProvider, DisplaySettingsProvider } from '@swad/ui';
+import { ToastProvider, DisplaySettingsProvider, ConnectedGate } from '@swad/ui';
 import '@swad/ui/theme.css';
 import './index.css';
 import App from './App';
+import { connected } from './services/connected';
+import { applyConnectedState, resetConnectedState } from './store/useRiderStore';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <DisplaySettingsProvider>
         <ToastProvider>
-          <App />
+          <ConnectedGate client={connected} apply={applyConnectedState} reset={resetConnectedState}><App /></ConnectedGate>
         </ToastProvider>
       </DisplaySettingsProvider>
     </BrowserRouter>

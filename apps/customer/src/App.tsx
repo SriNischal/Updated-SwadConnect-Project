@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import Services from './pages/Services';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import RestaurantPage from './pages/Restaurant';
@@ -21,6 +22,8 @@ export default function App() {
         <Route path="orders/:id" element={<Track />} />
         <Route path="account" element={<Account />} />
         <Route path="help" element={<Help />} />
+        <Route path="account/services" element={<Services />} />
+        <Route path="account/services/:module" element={<Services />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

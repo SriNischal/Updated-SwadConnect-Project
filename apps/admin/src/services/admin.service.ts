@@ -1,9 +1,4 @@
-/**
- * API contract for the admin console. Not called yet: the store in
- * src/store/useAdminStore.ts uses demo data. Wire these in one screen at a
- * time once the matching backend endpoint returns real data.
- * Endpoints live in backend/app/api/v1/endpoints/admin.py.
- */
+/** Legacy prototype REST contract kept for reference. Connected mode uses services/connected.ts and the authenticated role-state / named-action API. Do not call unimplemented legacy paths. */
 import { api } from './api';
 import type { AdminUser, Customer, LogEntry, Order, PlatformSettings, Restaurant, Rider, Ticket } from '../types';
 

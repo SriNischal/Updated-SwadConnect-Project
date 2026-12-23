@@ -1,81 +1,69 @@
-# SwadConnect
+# SwadConnect — Connected food delivery platform
 
-Food delivery platform in one repository: a customer app, an admin console, a restaurant partner app, a rider app, and the backend they will share.
+All four React/Vite/TypeScript apps now share the FastAPI + PostgreSQL backend. The prior premium UI and optional browser-only demo are retained. **Connected mode is the default.** This is a runnable development platform, not a production deployment.
 
-| App | Folder | Dev URL | Who uses it |
-| --- | --- | --- | --- |
-| Customer | `apps/customer` | http://localhost:5184 | People ordering food |
-| Admin console | `apps/admin` | http://localhost:5181 | Operations, support and finance staff |
-| Partner | `apps/partner` | http://localhost:5182 | Restaurant owners and their staff |
-| Rider | `apps/rider` | http://localhost:5183 | Delivery partners |
-| API | `backend` | http://localhost:8000/docs | All three apps |
+| Application | Folder | Local URL |
+| --- | --- | --- |
+| Admin | apps/admin | http://localhost:5181 |
+| Restaurant partner | apps/partner | http://localhost:5182 |
+| Rider | apps/rider | http://localhost:5183 |
+| Customer | apps/customer | http://localhost:5184 |
+| Shared API | backend | http://localhost:8000/docs |
 
-The frontends are React 19 + Vite + TypeScript. The backend is FastAPI + SQLAlchemy + PostgreSQL. Until the API is built, every app runs on demo data saved in the browser, exactly like the original HTML prototypes.
+## Quick start (Windows)
 
-## Project structure
+1. Install Python 3.11+, Node.js 20+ and PostgreSQL 16 or newer. Create a database and dedicated user as described in [PostgreSQL setup and migration](docs/postgresql-migration.md).
+2. Extract the ZIP and enter the inner swadconnect folder (the one containing package.json).
+3. In a PowerShell terminal, install the backend and create your admin account:
 
-```
-swadconnect/
-├── apps/
-│   ├── admin/                 # Admin console
-│   │   └── src/
-│   │       ├── components/    # Layout, Table
-│   │       ├── data/seed.ts   # Demo data (delete when the API is live)
-│   │       ├── pages/         # One file per route: Dashboard, Orders, Restaurants, ...
-│   │       ├── services/      # api.ts (HTTP client) + admin.service.ts (endpoint contract)
-│   │       ├── store/         # Zustand store: state + actions, selectors
-│   │       └── types.ts
-│   ├── partner/               # Restaurant partner app (same layout, plus pages/menu/ for the dish form and CSV import)
-│   ├── rider/                 # Rider app (same layout)
-│   └── customer/              # Customer app: home, kitchen menu, cart/checkout, live tracking, orders, account
-│       └── src/data/          #   catalog.ts (kitchens + menus), content.ts (cravings, coupons, fees), images.ts
-├── packages/
-│   ├── ui/                    # @swad/ui: theme.css (dark/light, orange accent) + shared components
-│   │                          #   TopBar, Modal, Toast, Badge, Switch, StatCard, ChipTabs, Faq, Field, SignedOut
-│   └── shared/                # @swad/shared: formatters (₹, time ago), pricing rules, shared types, API client
-├── backend/                   # FastAPI skeleton (see backend/README.md)
-├── docs/customer-feature-analysis.md   # Market comparison and customer backlog
-├── docker-compose.yml         # Postgres (+ API) for local development
-└── .github/workflows/ci.yml   # Typecheck + build frontends, run backend tests
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env with your own PostgreSQL connection URL before continuing.
+.\.venv\Scripts\python.exe -m app.connected.cli admin --email admin@example.com
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## Getting started
+If you are upgrading from SQLite, run the migration **before** creating new users. [PostgreSQL migration guide](docs/postgresql-migration.md). The CLI privately prompts for the admin password. If you prefer a demo database with 12 restaurants and 84 dishes instead, run `python -m app.connected.seed` (using the venv Python) **instead of** the admin CLI on an empty database; choose a password for the four sample accounts.
 
-Requirements: Node 20+, and Python 3.11+ for the backend.
+4. Leave the backend terminal running. Open a second PowerShell terminal in the root project:
 
-```bash
-npm install            # installs all apps and packages (npm workspaces)
-npm run dev            # starts all four apps together
-# or one at a time
-npm run dev:customer
-npm run dev:admin
-npm run dev:partner
-npm run dev:rider
+```powershell
+npm.cmd install
+npm.cmd run dev
 ```
 
-Other scripts: `npm run typecheck`, `npm run build` (outputs to `apps/*/dist`).
+5. Open the four URLs above. Create partner, rider and customer accounts in their respective apps, and log in to admin using the account you created. The apps refresh every three seconds. See [Connected backend guide](docs/connected-backend.md) for the complete workflow.
 
-Each app has an `.env.example`. Copy it to `.env.local` to override `VITE_API_URL`. In development, requests to `/api` are proxied to `http://localhost:8000`.
+For all builds: `npm.cmd run typecheck`, `npm.cmd run build`. To run only one app: `npm.cmd run dev:customer` (or :admin, :partner, :rider). Do not turn off the backend during connected-mode use.
 
-## How data flows (and where the API goes)
+### Architecture
 
 ```
-page component  →  store action (store/use*Store.ts)  →  today: updates demo state in localStorage
-                                                         later: calls services/*.service.ts → backend
+Customer / Partner / Admin / Rider apps
+         | authenticated role-specific state + commands
+         v
+FastAPI app/connected: validation, ownership, lifecycle, price quote
+         | explicit database transactions
+         v
+PostgreSQL: users, restaurants, menus, orders, addresses, assignments, events,
+        reviews, tickets, notifications, settings, cash and settlements
 ```
 
-- **Pages never touch storage or fetch directly.** They call store actions such as `cancelOrder(id, reason)` or `acceptOrder(id, prepMinutes)`.
-- **`services/*.service.ts` already lists every endpoint each screen needs**, with the matching routes stubbed in `backend/app/api/v1/endpoints/`. They are not called yet.
-- To move a screen to the real API: implement the backend endpoint, then change the store action to `await` the service call and put the response into state. Add React Query later if you want caching and refetching.
-- Prototype-only pieces are marked: demo controls on Home / Overview / Orders, `data/seed.ts`, "Demo: verify all", and the customer code shown on the rider card (the server must verify that code; the rider app should never receive it).
+The active server routes are documented in backend/README.md and OpenAPI at /docs. The old PostgreSQL/ORM draft and prototype REST contracts are retained as inactive references. Vite proxies /api to 127.0.0.1:8000. PostgreSQL persists application data; backend/data only stores the local handover key by default. Optional online payments, phone OTP, browser push and live GPS/routes now have configurable integrations. KYC uploads remain pending. See [Connected integration setup](docs/connected-integrations.md) for provider configuration, testing and limitations.
 
-## Customer app notes
+### Optional older offline demo
 
-- Sample food photos load from Unsplash (free licence). Swap the URLs in `apps/customer/src/data/images.ts` for your own CDN; a styled placeholder shows if an image fails.
-- Fonts: Oswald (hero), Fraunces (section titles), Plus Jakarta Sans (body), from Google Fonts.
-- English, Hindi and Telugu are wired for the most visible strings in `src/lib/i18n.ts`.
-- Order tracking runs on a 90-second demo clock. The 4-digit delivery code it shows is the same code the rider app asks for at handover.
-- See `docs/customer-feature-analysis.md` for what competitors offer and the backlog.
+To view the previous localStorage-only prototype without a backend in Windows PowerShell:
+
+```powershell
+$env:VITE_USE_MOCKS = "true"
+npm.cmd run dev
+```
+
+Close that terminal or use `Remove-Item Env:VITE_USE_MOCKS` and restart the frontends to return to connected mode. The two modes do not share stored orders or accounts. Historical responsive QA guides below describe the optional prototype, not limitations of the new connected API.
 
 ## Shared design
 
@@ -86,7 +74,7 @@ All four apps import `@swad/ui/theme.css` and the shared components, so a colour
 ```bash
 git init
 git add .
-git commit -m "Initial SwadConnect monorepo: admin, partner, rider apps and backend skeleton"
+git commit -m "SwadConnect connected platform"
 git branch -M main
 git remote add origin <your-repo-url>
 git push -u origin main
@@ -111,3 +99,39 @@ See [Admin responsive redesign and QA guide](docs/admin-responsive-redesign.md) 
 See [Rider responsive redesign and QA guide](docs/rider-responsive-redesign.md)
 for all six redesigned screens, delivery workflow, startup instructions and
 optional browser regression tests.
+
+## Restaurant Partner responsive redesign
+
+See [Restaurant Partner responsive redesign and QA guide](docs/partner-responsive-redesign.md)
+for all 11 redesigned screens, the menu CSV template and preview, startup
+instructions, limitations and optional browser regression tests.
+
+## Customer responsive redesign
+
+See [Customer responsive redesign and QA guide](docs/customer-responsive-redesign.md)
+for all eight screens, compact location-aware discovery, mobile checkout, display
+settings, run instructions, limitations and the customer browser regression suite.
+
+## Customer marketplace redesign
+
+See [Customer marketplace redesign](docs/customer-marketplace-redesign.md) for the updated discovery experience, visual assets, source changes, and verification.
+
+## Customer discovery refinement
+See [Customer discovery refinement](docs/customer-discovery-refinement.md)
+for the single shared food search, compact navigation and updated marketplace
+discovery layout.
+
+### Customer premium redesign
+
+All customer routes and dialogs now use a consistent, customer-only premium design layer. Existing ordering and account functionality remain in place. See [Customer premium redesign](docs/customer-premium-redesign.md) for the screen-by-screen changes, modified files, testing instructions and demo limitations.
+
+## UI feature expansion
+Open Customer → Account → More services, Partner → Business tools, Rider → Rider tools, or Admin → Platform tools. The feature hubs add new workflow previews, live-data views and CSV summaries without changing backend contracts. See [UI feature completion](docs/ui-feature-completion.md) for the detailed inventory, integration gaps and verification instructions.
+
+## Current integration update
+
+Start with [connected integration guide](docs/connected-integrations.md). It supersedes older integration limitation sections and describes which forms apply real business actions versus submit review requests. Use test credentials only until provider and production readiness checks are complete.
+
+## PostgreSQL migration
+
+The active connected backend is PostgreSQL-only. See [PostgreSQL setup and migration](docs/postgresql-migration.md) for installation, existing SQLite data migration, test results and scale limitations. The SQLite import program is offline-only; there is no hidden SQLite fallback.

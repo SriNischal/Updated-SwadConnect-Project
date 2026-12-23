@@ -1,0 +1,32 @@
+SwadConnect PostgreSQL upgrade
+Compared with SwadConnect-Connected-Integrations-Project.zip
+
+ADDED    .env.example
+MODIFIED .github/workflows/ci.yml
+MODIFIED README.md
+MODIFIED backend/.env.example
+MODIFIED backend/README.md
+MODIFIED backend/app/connected/actions.py
+MODIFIED backend/app/connected/api.py
+MODIFIED backend/app/connected/db.py
+MODIFIED backend/app/connected/domain.py
+ADDED    backend/app/connected/migrate_sqlite.py
+ADDED    backend/app/connected/migrations/001_initial.sql
+ADDED    backend/app/connected/migrations/002_indexes.sql
+MODIFIED backend/app/connected/payments.py
+MODIFIED backend/app/connected/push_worker.py
+MODIFIED backend/app/connected/security.py
+MODIFIED backend/app/main.py
+MODIFIED backend/requirements.txt
+ADDED    backend/tests/fixtures/sqlite_v4.sql
+ADDED    backend/tests/postgres_fixture.py
+MODIFIED backend/tests/test_connected.py
+MODIFIED backend/tests/test_health.py
+MODIFIED backend/tests/test_integrations.py
+ADDED    backend/tests/test_migration.py
+MODIFIED docker-compose.yml
+MODIFIED docs/connected-backend.md
+MODIFIED docs/connected-integrations.md
+ADDED    docs/postgresql-migration.md
+REMOVED  backend/app/connected/extensions_schema.py
+ADDED    CHANGES-postgresql.txt

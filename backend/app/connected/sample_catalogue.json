@@ -1,0 +1,1318 @@
+[
+  {
+    "id": "biryani-house",
+    "name": "Biryani House",
+    "city": "Delhi NCR",
+    "area": "Hauz Khas",
+    "cuisines": [
+      "Biryani",
+      "Mughlai",
+      "North Indian"
+    ],
+    "rating": 4.4,
+    "ratingCount": "12K+",
+    "costForTwo": 450,
+    "eta": 35,
+    "distanceKm": 4.2,
+    "offer": "20% off on biryani combos",
+    "hasEgg": true,
+    "coordinates": {
+      "lat": 28.5494,
+      "lng": 77.2001
+    },
+    "img": "/api/v1/food/biryani.webp",
+    "menu": [
+      {
+        "name": "Chicken Dum Biryani",
+        "desc": "Slow-cooked in a sealed handi with saffron, fried onions and mint. Served with raita and salan.",
+        "price": 315,
+        "diet": "nonveg",
+        "section": "Biryani",
+        "bestseller": true,
+        "protein": 38,
+        "kcal": 780,
+        "variants": [
+          [
+            "Half",
+            315
+          ],
+          [
+            "Full",
+            470
+          ],
+          [
+            "Family pack (serves 3)",
+            945
+          ]
+        ],
+        "addons": [
+          [
+            "Extra raita",
+            30
+          ],
+          [
+            "Mirchi ka salan",
+            40
+          ],
+          [
+            "Boiled egg",
+            25
+          ]
+        ],
+        "id": "biryani-house-cdb",
+        "img": "/api/v1/food/biryani.webp"
+      },
+      {
+        "name": "Mutton Biryani",
+        "desc": "Tender goat on the bone layered with aged basmati.",
+        "price": 410,
+        "diet": "nonveg",
+        "section": "Biryani",
+        "protein": 42,
+        "kcal": 860,
+        "variants": [
+          [
+            "Half",
+            410
+          ],
+          [
+            "Full",
+            610
+          ]
+        ],
+        "id": "biryani-house-mb",
+        "img": "/api/v1/food/mutton-biryani.webp"
+      },
+      {
+        "name": "Egg Biryani",
+        "desc": "Two masala-fried eggs over fragrant biryani rice.",
+        "price": 240,
+        "diet": "egg",
+        "section": "Biryani",
+        "protein": 22,
+        "kcal": 640,
+        "id": "biryani-house-eb",
+        "img": "/api/v1/food/egg-biryani.webp"
+      },
+      {
+        "name": "Veg Dum Biryani",
+        "desc": "Seasonal vegetables and paneer, dum cooked.",
+        "price": 230,
+        "diet": "veg",
+        "section": "Biryani",
+        "kcal": 590,
+        "id": "biryani-house-vb",
+        "img": "/api/v1/food/veg-biryani.webp"
+      },
+      {
+        "name": "Chicken 65",
+        "desc": "Crisp, curry-leaf tempered, fiery red.",
+        "price": 260,
+        "diet": "nonveg",
+        "section": "Starters",
+        "protein": 31,
+        "kcal": 420,
+        "id": "biryani-house-c65",
+        "img": "/api/v1/food/chicken-65.webp"
+      },
+      {
+        "name": "Paneer 65",
+        "desc": "Paneer cubes tossed in a spicy yoghurt batter.",
+        "price": 240,
+        "diet": "veg",
+        "section": "Starters",
+        "protein": 18,
+        "id": "biryani-house-p65"
+      },
+      {
+        "name": "Biryani Combo",
+        "desc": "Half chicken biryani + raita + gulab jamun. 20% off today.",
+        "price": 365,
+        "diet": "nonveg",
+        "section": "Combos",
+        "bestseller": true,
+        "id": "biryani-house-combo"
+      },
+      {
+        "name": "Double ka Meetha",
+        "desc": "Hyderabadi bread pudding with dry fruits.",
+        "price": 105,
+        "diet": "veg",
+        "section": "Desserts",
+        "id": "biryani-house-dkm",
+        "img": "/api/v1/food/double-ka-meetha.webp"
+      }
+    ]
+  },
+  {
+    "id": "punjabi-rasoi",
+    "name": "Punjabi Rasoi",
+    "city": "Delhi NCR",
+    "area": "Rajouri Garden",
+    "cuisines": [
+      "North Indian",
+      "Punjabi",
+      "Mughlai"
+    ],
+    "rating": 4.3,
+    "ratingCount": "8.4K",
+    "costForTwo": 500,
+    "eta": 30,
+    "distanceKm": 3.1,
+    "offer": "Free gulab jamun above ₹499",
+    "coordinates": {
+      "lat": 28.6485,
+      "lng": 77.1201
+    },
+    "img": "/api/v1/food/butter-chicken.webp",
+    "menu": [
+      {
+        "name": "Butter Chicken",
+        "desc": "Tandoori chicken in a velvety tomato-butter gravy.",
+        "price": 330,
+        "diet": "nonveg",
+        "section": "Mains",
+        "bestseller": true,
+        "protein": 34,
+        "kcal": 620,
+        "variants": [
+          [
+            "Half",
+            330
+          ],
+          [
+            "Full",
+            500
+          ]
+        ],
+        "id": "punjabi-rasoi-bc",
+        "img": "/api/v1/food/butter-chicken.webp"
+      },
+      {
+        "name": "Paneer Butter Masala",
+        "desc": "Soft paneer in a rich makhani gravy.",
+        "price": 280,
+        "diet": "veg",
+        "section": "Mains",
+        "protein": 21,
+        "id": "punjabi-rasoi-pbm",
+        "img": "/api/v1/food/paneer-butter-masala.webp"
+      },
+      {
+        "name": "Dal Makhani",
+        "desc": "Black lentils simmered overnight with butter and cream.",
+        "price": 230,
+        "diet": "veg",
+        "section": "Mains",
+        "bestseller": true,
+        "protein": 14,
+        "id": "punjabi-rasoi-dm"
+      },
+      {
+        "name": "Chole Bhature",
+        "desc": "Pindi chole with two fluffy bhature, onion and pickle.",
+        "price": 190,
+        "diet": "veg",
+        "section": "Mains",
+        "id": "punjabi-rasoi-cb",
+        "img": "/api/v1/food/chole-bhature.webp"
+      },
+      {
+        "name": "Butter Naan",
+        "desc": "Tandoor-baked, brushed with butter.",
+        "price": 55,
+        "diet": "veg",
+        "section": "Breads",
+        "id": "punjabi-rasoi-bn",
+        "img": "/api/v1/food/naan.webp"
+      },
+      {
+        "name": "Garlic Naan",
+        "desc": "With roasted garlic and coriander.",
+        "price": 65,
+        "diet": "veg",
+        "section": "Breads",
+        "id": "punjabi-rasoi-gn"
+      },
+      {
+        "name": "Jeera Rice",
+        "desc": "Basmati tempered with cumin.",
+        "price": 150,
+        "diet": "veg",
+        "section": "Rice",
+        "id": "punjabi-rasoi-jr"
+      },
+      {
+        "name": "Gulab Jamun (2 pcs)",
+        "desc": "Warm, soaked in cardamom syrup.",
+        "price": 80,
+        "diet": "veg",
+        "section": "Desserts",
+        "id": "punjabi-rasoi-gj",
+        "img": "/api/v1/food/gulab-jamun.webp"
+      }
+    ]
+  },
+  {
+    "id": "momo-mantra",
+    "name": "Momo Mantra",
+    "city": "Delhi NCR",
+    "area": "Lajpat Nagar",
+    "cuisines": [
+      "Momos",
+      "Tibetan",
+      "Chinese"
+    ],
+    "rating": 4.1,
+    "ratingCount": "5.2K",
+    "costForTwo": 250,
+    "eta": 22,
+    "distanceKm": 1.8,
+    "offer": "Flat ₹75 off above ₹349",
+    "coordinates": {
+      "lat": 28.5674,
+      "lng": 77.2433
+    },
+    "img": "/api/v1/food/momos.webp",
+    "menu": [
+      {
+        "name": "Chicken Steamed Momos",
+        "desc": "8 pcs, juicy filling, with fiery red chutney.",
+        "price": 160,
+        "diet": "nonveg",
+        "section": "Momos",
+        "bestseller": true,
+        "protein": 19,
+        "variants": [
+          [
+            "6 pcs",
+            130
+          ],
+          [
+            "8 pcs",
+            160
+          ],
+          [
+            "12 pcs",
+            220
+          ]
+        ],
+        "id": "momo-mantra-csm",
+        "img": "/api/v1/food/momos.webp"
+      },
+      {
+        "name": "Veg Steamed Momos",
+        "desc": "Cabbage, carrot and spring onion.",
+        "price": 130,
+        "diet": "veg",
+        "section": "Momos",
+        "id": "momo-mantra-vsm",
+        "img": "/api/v1/food/momos.webp"
+      },
+      {
+        "name": "Chicken Fried Momos",
+        "desc": "Golden fried, crunchy edges.",
+        "price": 180,
+        "diet": "nonveg",
+        "section": "Momos",
+        "id": "momo-mantra-cfm"
+      },
+      {
+        "name": "Paneer Tandoori Momos",
+        "desc": "Charred in the tandoor, tossed in tikka masala.",
+        "price": 190,
+        "diet": "veg",
+        "section": "Momos",
+        "bestseller": true,
+        "id": "momo-mantra-ptm"
+      },
+      {
+        "name": "Chicken Thukpa",
+        "desc": "Tibetan noodle soup, warming and light.",
+        "price": 200,
+        "diet": "nonveg",
+        "section": "Soups & noodles",
+        "protein": 24,
+        "healthy": true,
+        "id": "momo-mantra-thk"
+      },
+      {
+        "name": "Chilli Chicken Dry",
+        "desc": "Indo-Chinese classic with peppers.",
+        "price": 230,
+        "diet": "nonveg",
+        "section": "Starters",
+        "id": "momo-mantra-cc"
+      }
+    ]
+  },
+  {
+    "id": "udupi-swad",
+    "name": "Udupi Swad",
+    "city": "Delhi NCR",
+    "area": "Karol Bagh",
+    "cuisines": [
+      "South Indian",
+      "Dosa",
+      "Filter coffee"
+    ],
+    "rating": 4.6,
+    "ratingCount": "15K+",
+    "costForTwo": 300,
+    "eta": 25,
+    "distanceKm": 2.6,
+    "pureVeg": true,
+    "coordinates": {
+      "lat": 28.6514,
+      "lng": 77.1905
+    },
+    "img": "/api/v1/food/dosa.webp",
+    "menu": [
+      {
+        "name": "Masala Dosa",
+        "desc": "Crisp dosa, potato masala, sambar and two chutneys.",
+        "price": 130,
+        "diet": "veg",
+        "section": "Dosa",
+        "bestseller": true,
+        "kcal": 410,
+        "addons": [
+          [
+            "Extra sambar",
+            20
+          ],
+          [
+            "Ghee topping",
+            25
+          ],
+          [
+            "Podi",
+            15
+          ]
+        ],
+        "id": "udupi-swad-md",
+        "img": "/api/v1/food/dosa.webp"
+      },
+      {
+        "name": "Ghee Roast Dosa",
+        "desc": "Paper-thin and roasted in pure ghee.",
+        "price": 150,
+        "diet": "veg",
+        "section": "Dosa",
+        "id": "udupi-swad-grd",
+        "img": "/api/v1/food/dosa.webp"
+      },
+      {
+        "name": "Idli Vada Combo",
+        "desc": "2 idli + 1 medu vada with sambar.",
+        "price": 100,
+        "diet": "veg",
+        "section": "Tiffins",
+        "bestseller": true,
+        "id": "udupi-swad-iv",
+        "img": "/api/v1/food/idli-vada.webp"
+      },
+      {
+        "name": "Pesarattu Upma",
+        "desc": "Green moong dosa stuffed with upma. High in protein.",
+        "price": 140,
+        "diet": "veg",
+        "section": "Tiffins",
+        "protein": 18,
+        "healthy": true,
+        "id": "udupi-swad-pes",
+        "img": "/api/v1/food/pesarattu.webp"
+      },
+      {
+        "name": "Mini Tiffin",
+        "desc": "Mini idli, mini dosa, pongal, kesari and vada.",
+        "price": 180,
+        "diet": "veg",
+        "section": "Tiffins",
+        "id": "udupi-swad-mt",
+        "img": "/api/v1/food/mini-tiffin.webp"
+      },
+      {
+        "name": "Filter Coffee",
+        "desc": "Strong decoction, frothy milk, served in a davara.",
+        "price": 50,
+        "diet": "veg",
+        "section": "Beverages",
+        "id": "udupi-swad-fc"
+      },
+      {
+        "name": "Rava Kesari",
+        "desc": "Semolina, ghee, saffron.",
+        "price": 70,
+        "diet": "veg",
+        "section": "Sweets",
+        "id": "udupi-swad-rk"
+      }
+    ]
+  },
+  {
+    "id": "thali-ghar",
+    "name": "Thali Ghar",
+    "city": "Delhi NCR",
+    "area": "Connaught Place",
+    "cuisines": [
+      "North Indian",
+      "Thali",
+      "Homestyle"
+    ],
+    "rating": 4.2,
+    "ratingCount": "3.9K",
+    "costForTwo": 350,
+    "eta": 28,
+    "distanceKm": 3.4,
+    "pureVeg": true,
+    "offer": "₹125 off above ₹449",
+    "coordinates": {
+      "lat": 28.6315,
+      "lng": 77.2167
+    },
+    "img": "/api/v1/food/thali.webp",
+    "menu": [
+      {
+        "name": "Deluxe Thali",
+        "desc": "2 sabzi, dal, paneer, rice, 3 rotis, raita, salad, sweet.",
+        "price": 280,
+        "diet": "veg",
+        "section": "Thalis",
+        "bestseller": true,
+        "kcal": 880,
+        "id": "thali-ghar-dt",
+        "img": "/api/v1/food/thali.webp"
+      },
+      {
+        "name": "Regular Thali",
+        "desc": "Sabzi, dal, rice, 2 rotis, salad.",
+        "price": 200,
+        "diet": "veg",
+        "section": "Thalis",
+        "kcal": 640,
+        "id": "thali-ghar-rt",
+        "img": "/api/v1/food/thali.webp"
+      },
+      {
+        "name": "Rajma Chawal Bowl",
+        "desc": "Kidney beans in a slow-cooked gravy over rice.",
+        "price": 170,
+        "diet": "veg",
+        "section": "Bowls",
+        "protein": 16,
+        "healthy": true,
+        "id": "thali-ghar-rc",
+        "img": "/api/v1/food/rajma-rice.webp"
+      },
+      {
+        "name": "Chole Kulche",
+        "desc": "Amritsari style with butter kulcha.",
+        "price": 150,
+        "diet": "veg",
+        "section": "Bowls",
+        "id": "thali-ghar-ck"
+      },
+      {
+        "name": "Sweet Lassi",
+        "desc": "Thick, chilled, with malai.",
+        "price": 80,
+        "diet": "veg",
+        "section": "Beverages",
+        "id": "thali-ghar-lassi"
+      }
+    ]
+  },
+  {
+    "id": "tandoor-fit",
+    "name": "Tandoor Fit",
+    "city": "Delhi NCR",
+    "area": "Gurugram Sector 29",
+    "cuisines": [
+      "Kebabs",
+      "Healthy",
+      "High protein"
+    ],
+    "rating": 4,
+    "ratingCount": "2.1K",
+    "costForTwo": 600,
+    "eta": 40,
+    "distanceKm": 6.8,
+    "highProtein": true,
+    "coordinates": {
+      "lat": 28.4676,
+      "lng": 77.0679
+    },
+    "img": "/api/v1/food/chicken-tikka.webp",
+    "menu": [
+      {
+        "name": "Chicken Tikka",
+        "desc": "Boneless thigh, hung-curd marinade, charred in the tandoor.",
+        "price": 290,
+        "diet": "nonveg",
+        "section": "From the tandoor",
+        "bestseller": true,
+        "protein": 42,
+        "kcal": 390,
+        "healthy": true,
+        "id": "tandoor-fit-ct",
+        "img": "/api/v1/food/chicken-tikka.webp"
+      },
+      {
+        "name": "Paneer Tikka",
+        "desc": "Malai paneer with peppers and onion.",
+        "price": 260,
+        "diet": "veg",
+        "section": "From the tandoor",
+        "protein": 28,
+        "kcal": 420,
+        "id": "tandoor-fit-pt",
+        "img": "/api/v1/food/paneer-tikka.webp"
+      },
+      {
+        "name": "Tandoori Chicken (Half)",
+        "desc": "Classic red marinade, bone-in.",
+        "price": 330,
+        "diet": "nonveg",
+        "section": "From the tandoor",
+        "protein": 48,
+        "kcal": 480,
+        "healthy": true,
+        "id": "tandoor-fit-tc"
+      },
+      {
+        "name": "Grilled Chicken Protein Bowl",
+        "desc": "Tikka, brown rice, sprouts salad, mint dip. 45 g protein.",
+        "price": 300,
+        "diet": "nonveg",
+        "section": "Protein bowls",
+        "protein": 45,
+        "kcal": 520,
+        "healthy": true,
+        "id": "tandoor-fit-gcb",
+        "img": "/api/v1/food/chicken-bowl.webp"
+      },
+      {
+        "name": "Soya & Paneer Protein Bowl",
+        "desc": "Soya chaap, paneer, quinoa, greens.",
+        "price": 280,
+        "diet": "veg",
+        "section": "Protein bowls",
+        "protein": 36,
+        "kcal": 490,
+        "healthy": true,
+        "id": "tandoor-fit-spb",
+        "img": "/api/v1/food/paneer-bowl.webp"
+      },
+      {
+        "name": "Mutton Seekh Kebab",
+        "desc": "Hand-pounded mince on skewers.",
+        "price": 310,
+        "diet": "nonveg",
+        "section": "From the tandoor",
+        "protein": 33,
+        "id": "tandoor-fit-sk"
+      }
+    ]
+  },
+  {
+    "id": "nizams-dum",
+    "name": "Nizam's Dum Biryani",
+    "city": "Hyderabad",
+    "area": "Ameerpet",
+    "cuisines": [
+      "Biryani",
+      "Hyderabadi",
+      "Mughlai"
+    ],
+    "rating": 4.5,
+    "ratingCount": "20K+",
+    "costForTwo": 500,
+    "eta": 32,
+    "distanceKm": 3.9,
+    "offer": "20% off on family packs",
+    "hasEgg": true,
+    "coordinates": {
+      "lat": 17.4375,
+      "lng": 78.4483
+    },
+    "img": "/api/v1/food/biryani.webp",
+    "menu": [
+      {
+        "name": "Chicken Dum Biryani",
+        "desc": "Slow-cooked in a sealed handi with saffron, fried onions and mint. Served with raita and salan.",
+        "price": 330,
+        "diet": "nonveg",
+        "section": "Biryani",
+        "bestseller": true,
+        "protein": 38,
+        "kcal": 780,
+        "variants": [
+          [
+            "Half",
+            330
+          ],
+          [
+            "Full",
+            495
+          ],
+          [
+            "Family pack (serves 3)",
+            990
+          ]
+        ],
+        "addons": [
+          [
+            "Extra raita",
+            30
+          ],
+          [
+            "Mirchi ka salan",
+            40
+          ],
+          [
+            "Boiled egg",
+            25
+          ]
+        ],
+        "id": "nizams-dum-cdb",
+        "img": "/api/v1/food/biryani.webp"
+      },
+      {
+        "name": "Mutton Biryani",
+        "desc": "Tender goat on the bone layered with aged basmati.",
+        "price": 430,
+        "diet": "nonveg",
+        "section": "Biryani",
+        "protein": 42,
+        "kcal": 860,
+        "variants": [
+          [
+            "Half",
+            430
+          ],
+          [
+            "Full",
+            635
+          ]
+        ],
+        "id": "nizams-dum-mb",
+        "img": "/api/v1/food/mutton-biryani.webp"
+      },
+      {
+        "name": "Egg Biryani",
+        "desc": "Two masala-fried eggs over fragrant biryani rice.",
+        "price": 250,
+        "diet": "egg",
+        "section": "Biryani",
+        "protein": 22,
+        "kcal": 640,
+        "id": "nizams-dum-eb",
+        "img": "/api/v1/food/egg-biryani.webp"
+      },
+      {
+        "name": "Veg Dum Biryani",
+        "desc": "Seasonal vegetables and paneer, dum cooked.",
+        "price": 240,
+        "diet": "veg",
+        "section": "Biryani",
+        "kcal": 590,
+        "id": "nizams-dum-vb",
+        "img": "/api/v1/food/veg-biryani.webp"
+      },
+      {
+        "name": "Chicken 65",
+        "desc": "Crisp, curry-leaf tempered, fiery red.",
+        "price": 275,
+        "diet": "nonveg",
+        "section": "Starters",
+        "protein": 31,
+        "kcal": 420,
+        "id": "nizams-dum-c65",
+        "img": "/api/v1/food/chicken-65.webp"
+      },
+      {
+        "name": "Paneer 65",
+        "desc": "Paneer cubes tossed in a spicy yoghurt batter.",
+        "price": 250,
+        "diet": "veg",
+        "section": "Starters",
+        "protein": 18,
+        "id": "nizams-dum-p65"
+      },
+      {
+        "name": "Biryani Combo",
+        "desc": "Half chicken biryani + raita + gulab jamun. 20% off today.",
+        "price": 385,
+        "diet": "nonveg",
+        "section": "Combos",
+        "bestseller": true,
+        "id": "nizams-dum-combo"
+      },
+      {
+        "name": "Double ka Meetha",
+        "desc": "Hyderabadi bread pudding with dry fruits.",
+        "price": 110,
+        "diet": "veg",
+        "section": "Desserts",
+        "id": "nizams-dum-dkm",
+        "img": "/api/v1/food/double-ka-meetha.webp"
+      }
+    ]
+  },
+  {
+    "id": "tiffins-and-co",
+    "name": "Tiffins & Co",
+    "city": "Hyderabad",
+    "area": "Kukatpally",
+    "cuisines": [
+      "South Indian",
+      "Andhra",
+      "Tiffins"
+    ],
+    "rating": 4.4,
+    "ratingCount": "9.1K",
+    "costForTwo": 250,
+    "eta": 20,
+    "distanceKm": 1.5,
+    "pureVeg": true,
+    "coordinates": {
+      "lat": 17.4849,
+      "lng": 78.4138
+    },
+    "img": "/api/v1/food/idli-vada.webp",
+    "menu": [
+      {
+        "name": "Masala Dosa",
+        "desc": "Crisp dosa, potato masala, sambar and two chutneys.",
+        "price": 125,
+        "diet": "veg",
+        "section": "Dosa",
+        "bestseller": true,
+        "kcal": 410,
+        "addons": [
+          [
+            "Extra sambar",
+            20
+          ],
+          [
+            "Ghee topping",
+            25
+          ],
+          [
+            "Podi",
+            15
+          ]
+        ],
+        "id": "tiffins-and-co-md",
+        "img": "/api/v1/food/dosa.webp"
+      },
+      {
+        "name": "Ghee Roast Dosa",
+        "desc": "Paper-thin and roasted in pure ghee.",
+        "price": 140,
+        "diet": "veg",
+        "section": "Dosa",
+        "id": "tiffins-and-co-grd",
+        "img": "/api/v1/food/dosa.webp"
+      },
+      {
+        "name": "Idli Vada Combo",
+        "desc": "2 idli + 1 medu vada with sambar.",
+        "price": 95,
+        "diet": "veg",
+        "section": "Tiffins",
+        "bestseller": true,
+        "id": "tiffins-and-co-iv",
+        "img": "/api/v1/food/idli-vada.webp"
+      },
+      {
+        "name": "Pesarattu Upma",
+        "desc": "Green moong dosa stuffed with upma. High in protein.",
+        "price": 130,
+        "diet": "veg",
+        "section": "Tiffins",
+        "protein": 18,
+        "healthy": true,
+        "id": "tiffins-and-co-pes",
+        "img": "/api/v1/food/pesarattu.webp"
+      },
+      {
+        "name": "Mini Tiffin",
+        "desc": "Mini idli, mini dosa, pongal, kesari and vada.",
+        "price": 170,
+        "diet": "veg",
+        "section": "Tiffins",
+        "id": "tiffins-and-co-mt",
+        "img": "/api/v1/food/mini-tiffin.webp"
+      },
+      {
+        "name": "Filter Coffee",
+        "desc": "Strong decoction, frothy milk, served in a davara.",
+        "price": 45,
+        "diet": "veg",
+        "section": "Beverages",
+        "id": "tiffins-and-co-fc"
+      },
+      {
+        "name": "Rava Kesari",
+        "desc": "Semolina, ghee, saffron.",
+        "price": 65,
+        "diet": "veg",
+        "section": "Sweets",
+        "id": "tiffins-and-co-rk"
+      }
+    ]
+  },
+  {
+    "id": "grill-nation",
+    "name": "Grill Nation",
+    "city": "Hyderabad",
+    "area": "Gachibowli",
+    "cuisines": [
+      "Kebabs",
+      "Healthy",
+      "North Indian"
+    ],
+    "rating": 4.1,
+    "ratingCount": "4.6K",
+    "costForTwo": 550,
+    "eta": 38,
+    "distanceKm": 5.2,
+    "highProtein": true,
+    "offer": "Flat ₹100 off above ₹499",
+    "coordinates": {
+      "lat": 17.4401,
+      "lng": 78.3489
+    },
+    "img": "/api/v1/food/paneer-bowl.webp",
+    "menu": [
+      {
+        "name": "Chicken Tikka",
+        "desc": "Boneless thigh, hung-curd marinade, charred in the tandoor.",
+        "price": 290,
+        "diet": "nonveg",
+        "section": "From the tandoor",
+        "bestseller": true,
+        "protein": 42,
+        "kcal": 390,
+        "healthy": true,
+        "id": "grill-nation-ct",
+        "img": "/api/v1/food/chicken-tikka.webp"
+      },
+      {
+        "name": "Paneer Tikka",
+        "desc": "Malai paneer with peppers and onion.",
+        "price": 260,
+        "diet": "veg",
+        "section": "From the tandoor",
+        "protein": 28,
+        "kcal": 420,
+        "id": "grill-nation-pt",
+        "img": "/api/v1/food/paneer-tikka.webp"
+      },
+      {
+        "name": "Tandoori Chicken (Half)",
+        "desc": "Classic red marinade, bone-in.",
+        "price": 330,
+        "diet": "nonveg",
+        "section": "From the tandoor",
+        "protein": 48,
+        "kcal": 480,
+        "healthy": true,
+        "id": "grill-nation-tc"
+      },
+      {
+        "name": "Grilled Chicken Protein Bowl",
+        "desc": "Tikka, brown rice, sprouts salad, mint dip. 45 g protein.",
+        "price": 300,
+        "diet": "nonveg",
+        "section": "Protein bowls",
+        "protein": 45,
+        "kcal": 520,
+        "healthy": true,
+        "id": "grill-nation-gcb",
+        "img": "/api/v1/food/chicken-bowl.webp"
+      },
+      {
+        "name": "Soya & Paneer Protein Bowl",
+        "desc": "Soya chaap, paneer, quinoa, greens.",
+        "price": 280,
+        "diet": "veg",
+        "section": "Protein bowls",
+        "protein": 36,
+        "kcal": 490,
+        "healthy": true,
+        "id": "grill-nation-spb",
+        "img": "/api/v1/food/paneer-bowl.webp"
+      },
+      {
+        "name": "Mutton Seekh Kebab",
+        "desc": "Hand-pounded mince on skewers.",
+        "price": 310,
+        "diet": "nonveg",
+        "section": "From the tandoor",
+        "protein": 33,
+        "id": "grill-nation-sk"
+      }
+    ]
+  },
+  {
+    "id": "bezawada-biryani",
+    "name": "Bezawada Biryani House",
+    "city": "Vijayawada",
+    "area": "Benz Circle",
+    "cuisines": [
+      "Biryani",
+      "Andhra",
+      "Mughlai"
+    ],
+    "rating": 4.4,
+    "ratingCount": "6.8K",
+    "costForTwo": 400,
+    "eta": 30,
+    "distanceKm": 2.9,
+    "offer": "20% off on biryani combos",
+    "hasEgg": true,
+    "coordinates": {
+      "lat": 16.4984,
+      "lng": 80.6554
+    },
+    "img": "/api/v1/food/biryani.webp",
+    "menu": [
+      {
+        "name": "Chicken Dum Biryani",
+        "desc": "Slow-cooked in a sealed handi with saffron, fried onions and mint. Served with raita and salan.",
+        "price": 270,
+        "diet": "nonveg",
+        "section": "Biryani",
+        "bestseller": true,
+        "protein": 38,
+        "kcal": 780,
+        "variants": [
+          [
+            "Half",
+            270
+          ],
+          [
+            "Full",
+            405
+          ],
+          [
+            "Family pack (serves 3)",
+            810
+          ]
+        ],
+        "addons": [
+          [
+            "Extra raita",
+            30
+          ],
+          [
+            "Mirchi ka salan",
+            40
+          ],
+          [
+            "Boiled egg",
+            25
+          ]
+        ],
+        "id": "bezawada-biryani-cdb",
+        "img": "/api/v1/food/biryani.webp"
+      },
+      {
+        "name": "Mutton Biryani",
+        "desc": "Tender goat on the bone layered with aged basmati.",
+        "price": 350,
+        "diet": "nonveg",
+        "section": "Biryani",
+        "protein": 42,
+        "kcal": 860,
+        "variants": [
+          [
+            "Half",
+            350
+          ],
+          [
+            "Full",
+            520
+          ]
+        ],
+        "id": "bezawada-biryani-mb",
+        "img": "/api/v1/food/mutton-biryani.webp"
+      },
+      {
+        "name": "Egg Biryani",
+        "desc": "Two masala-fried eggs over fragrant biryani rice.",
+        "price": 205,
+        "diet": "egg",
+        "section": "Biryani",
+        "protein": 22,
+        "kcal": 640,
+        "id": "bezawada-biryani-eb",
+        "img": "/api/v1/food/egg-biryani.webp"
+      },
+      {
+        "name": "Veg Dum Biryani",
+        "desc": "Seasonal vegetables and paneer, dum cooked.",
+        "price": 195,
+        "diet": "veg",
+        "section": "Biryani",
+        "kcal": 590,
+        "id": "bezawada-biryani-vb",
+        "img": "/api/v1/food/veg-biryani.webp"
+      },
+      {
+        "name": "Chicken 65",
+        "desc": "Crisp, curry-leaf tempered, fiery red.",
+        "price": 225,
+        "diet": "nonveg",
+        "section": "Starters",
+        "protein": 31,
+        "kcal": 420,
+        "id": "bezawada-biryani-c65",
+        "img": "/api/v1/food/chicken-65.webp"
+      },
+      {
+        "name": "Paneer 65",
+        "desc": "Paneer cubes tossed in a spicy yoghurt batter.",
+        "price": 205,
+        "diet": "veg",
+        "section": "Starters",
+        "protein": 18,
+        "id": "bezawada-biryani-p65"
+      },
+      {
+        "name": "Biryani Combo",
+        "desc": "Half chicken biryani + raita + gulab jamun. 20% off today.",
+        "price": 315,
+        "diet": "nonveg",
+        "section": "Combos",
+        "bestseller": true,
+        "id": "bezawada-biryani-combo"
+      },
+      {
+        "name": "Double ka Meetha",
+        "desc": "Hyderabadi bread pudding with dry fruits.",
+        "price": 90,
+        "diet": "veg",
+        "section": "Desserts",
+        "id": "bezawada-biryani-dkm",
+        "img": "/api/v1/food/double-ka-meetha.webp"
+      }
+    ]
+  },
+  {
+    "id": "tiffin-tales",
+    "name": "Tiffin Tales",
+    "city": "Vijayawada",
+    "area": "Labbipet",
+    "cuisines": [
+      "South Indian",
+      "Tiffins",
+      "Andhra"
+    ],
+    "rating": 4.5,
+    "ratingCount": "4.2K",
+    "costForTwo": 200,
+    "eta": 18,
+    "distanceKm": 1.2,
+    "pureVeg": true,
+    "coordinates": {
+      "lat": 16.5094,
+      "lng": 80.6377
+    },
+    "img": "/api/v1/food/dosa.webp",
+    "menu": [
+      {
+        "name": "Masala Dosa",
+        "desc": "Crisp dosa, potato masala, sambar and two chutneys.",
+        "price": 110,
+        "diet": "veg",
+        "section": "Dosa",
+        "bestseller": true,
+        "kcal": 410,
+        "addons": [
+          [
+            "Extra sambar",
+            20
+          ],
+          [
+            "Ghee topping",
+            25
+          ],
+          [
+            "Podi",
+            15
+          ]
+        ],
+        "id": "tiffin-tales-md",
+        "img": "/api/v1/food/dosa.webp"
+      },
+      {
+        "name": "Ghee Roast Dosa",
+        "desc": "Paper-thin and roasted in pure ghee.",
+        "price": 125,
+        "diet": "veg",
+        "section": "Dosa",
+        "id": "tiffin-tales-grd",
+        "img": "/api/v1/food/dosa.webp"
+      },
+      {
+        "name": "Idli Vada Combo",
+        "desc": "2 idli + 1 medu vada with sambar.",
+        "price": 85,
+        "diet": "veg",
+        "section": "Tiffins",
+        "bestseller": true,
+        "id": "tiffin-tales-iv",
+        "img": "/api/v1/food/idli-vada.webp"
+      },
+      {
+        "name": "Pesarattu Upma",
+        "desc": "Green moong dosa stuffed with upma. High in protein.",
+        "price": 120,
+        "diet": "veg",
+        "section": "Tiffins",
+        "protein": 18,
+        "healthy": true,
+        "id": "tiffin-tales-pes",
+        "img": "/api/v1/food/pesarattu.webp"
+      },
+      {
+        "name": "Mini Tiffin",
+        "desc": "Mini idli, mini dosa, pongal, kesari and vada.",
+        "price": 150,
+        "diet": "veg",
+        "section": "Tiffins",
+        "id": "tiffin-tales-mt",
+        "img": "/api/v1/food/mini-tiffin.webp"
+      },
+      {
+        "name": "Filter Coffee",
+        "desc": "Strong decoction, frothy milk, served in a davara.",
+        "price": 40,
+        "diet": "veg",
+        "section": "Beverages",
+        "id": "tiffin-tales-fc"
+      },
+      {
+        "name": "Rava Kesari",
+        "desc": "Semolina, ghee, saffron.",
+        "price": 60,
+        "diet": "veg",
+        "section": "Sweets",
+        "id": "tiffin-tales-rk"
+      }
+    ]
+  },
+  {
+    "id": "spice-route",
+    "name": "Spice Route",
+    "city": "Vijayawada",
+    "area": "Governorpet",
+    "cuisines": [
+      "North Indian",
+      "Punjabi",
+      "Tandoor"
+    ],
+    "rating": 3.9,
+    "ratingCount": "1.7K",
+    "costForTwo": 450,
+    "eta": 34,
+    "distanceKm": 4.4,
+    "offer": "₹75 off above ₹399",
+    "coordinates": {
+      "lat": 16.5168,
+      "lng": 80.6209
+    },
+    "img": "/api/v1/food/butter-chicken.webp",
+    "menu": [
+      {
+        "name": "Butter Chicken",
+        "desc": "Tandoori chicken in a velvety tomato-butter gravy.",
+        "price": 295,
+        "diet": "nonveg",
+        "section": "Mains",
+        "bestseller": true,
+        "protein": 34,
+        "kcal": 620,
+        "variants": [
+          [
+            "Half",
+            295
+          ],
+          [
+            "Full",
+            450
+          ]
+        ],
+        "id": "spice-route-bc",
+        "img": "/api/v1/food/butter-chicken.webp"
+      },
+      {
+        "name": "Paneer Butter Masala",
+        "desc": "Soft paneer in a rich makhani gravy.",
+        "price": 250,
+        "diet": "veg",
+        "section": "Mains",
+        "protein": 21,
+        "id": "spice-route-pbm",
+        "img": "/api/v1/food/paneer-butter-masala.webp"
+      },
+      {
+        "name": "Dal Makhani",
+        "desc": "Black lentils simmered overnight with butter and cream.",
+        "price": 205,
+        "diet": "veg",
+        "section": "Mains",
+        "bestseller": true,
+        "protein": 14,
+        "id": "spice-route-dm"
+      },
+      {
+        "name": "Chole Bhature",
+        "desc": "Pindi chole with two fluffy bhature, onion and pickle.",
+        "price": 170,
+        "diet": "veg",
+        "section": "Mains",
+        "id": "spice-route-cb",
+        "img": "/api/v1/food/chole-bhature.webp"
+      },
+      {
+        "name": "Butter Naan",
+        "desc": "Tandoor-baked, brushed with butter.",
+        "price": 50,
+        "diet": "veg",
+        "section": "Breads",
+        "id": "spice-route-bn",
+        "img": "/api/v1/food/naan.webp"
+      },
+      {
+        "name": "Garlic Naan",
+        "desc": "With roasted garlic and coriander.",
+        "price": 60,
+        "diet": "veg",
+        "section": "Breads",
+        "id": "spice-route-gn"
+      },
+      {
+        "name": "Jeera Rice",
+        "desc": "Basmati tempered with cumin.",
+        "price": 135,
+        "diet": "veg",
+        "section": "Rice",
+        "id": "spice-route-jr"
+      },
+      {
+        "name": "Gulab Jamun (2 pcs)",
+        "desc": "Warm, soaked in cardamom syrup.",
+        "price": 70,
+        "diet": "veg",
+        "section": "Desserts",
+        "id": "spice-route-gj",
+        "img": "/api/v1/food/gulab-jamun.webp"
+      }
+    ]
+  }
+]

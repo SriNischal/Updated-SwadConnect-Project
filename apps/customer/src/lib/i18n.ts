@@ -21,7 +21,7 @@ const D = {
     hi: '{city} में {n} किचन डिलीवरी कर रहे हैं।',
     te: '{city}లో {n} కిచెన్‌లు డెలివరీ చేస్తున్నాయి.',
   },
-  searchPh: { en: "Search for food", hi: "खाना खोजें", te: "ఆహారం వెతకండి" },
+  searchPh: { en: "Search dishes or restaurants", hi: "खाना खोजें", te: "ఆహారం వెతకండి" },
   findFood: { en: 'Find food', hi: 'खाना खोजें', te: 'ఆహారం వెతకండి' },
   popularIn: { en: 'Popular in {city}', hi: '{city} में लोकप्रिय', te: '{city}లో పాపులర్' },
   craving: { en: 'What are you craving today?', hi: 'आज क्या खाने का मन है?', te: 'ఈ రోజు ఏం తినాలనిపిస్తోంది?' },

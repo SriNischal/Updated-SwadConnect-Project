@@ -1,7 +1,4 @@
-/**
- * API contract for the customer app. Not called yet; screens use src/data/* and the store.
- * Endpoints live in backend/app/api/v1/endpoints/customer.py.
- */
+/** Legacy prototype REST contract kept for reference. Connected mode uses services/connected.ts and the authenticated role-state / named-action API. Do not call unimplemented legacy paths. */
 import { api } from './api';
 import type { Address, CartLine, CustomerOrder, Restaurant } from '../types';
 

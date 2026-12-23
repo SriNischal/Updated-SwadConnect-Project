@@ -87,6 +87,7 @@ export const STAGES: [TrackStage, string, number][] = [
 ];
 
 export function trackStage(o: CustomerOrder, now = Date.now()): TrackStage {
+  if(o.serverStage)return o.serverStage;
   if (o.scheduledFor) return 'placed';
   const secs = (now - o.placedAt) / 1000;
   let st: TrackStage = 'placed';

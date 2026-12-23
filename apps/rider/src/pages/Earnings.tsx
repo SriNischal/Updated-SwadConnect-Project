@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { CONNECTED, connected } from '../services/connected';
 import { Empty, ResponsiveTable, useToast } from '@swad/ui';
 import { DEFAULT_RATE_CARD as RC, inr, longDate, nextWeeklyPayout } from '@swad/shared';
 import { riderStats, useRider } from '../store/useRiderStore';
@@ -12,11 +14,12 @@ export default function Earnings() {
 
   return <>
     <RiderHeading title="Earnings" description="Review delivery pay, payout schedule and cash collected."/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/payout">Bank verification</Link><Link className="btn alt sm" to="/tools/cash">Cash deposits</Link></div>
     <section className="rider-metrics earnings-metrics" aria-label="Earnings overview">
       <RiderMetric label="Today" value={inr(t.today)} hint={`${t.n} deliveries`} icon="money" tone="positive"/>
       <RiderMetric label="This week" value={inr(t.week)} hint={`Next payout: ${longDate(nextWeeklyPayout())}`} icon="bank"/>
       <RiderMetric label="Cash in hand" value={inr(s.cash)} icon="wallet" tone={s.cash?'warning':'neutral'} hint={
-        <button className="btn alt sm" disabled={!s.cash} onClick={()=>toast(s.deposit())}><RiderIcon name="wallet"/> Deposit cash</button>
+        <button className="btn alt sm" disabled={CONNECTED||!s.cash} onClick={()=>toast(s.deposit())}><RiderIcon name="wallet"/> {CONNECTED?"Cash collection by admin":"Deposit cash"}</button>
       }/>
     </section>
     <div className="rider-earnings-grid">

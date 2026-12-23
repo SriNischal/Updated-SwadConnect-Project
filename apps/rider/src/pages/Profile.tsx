@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Field, useToast } from '@swad/ui';
 import { DOC_NAMES } from '../data/constants';
@@ -18,6 +20,7 @@ export default function Profile() {
   const bind=(k:keyof RiderProfile)=>({id:`p_${k}`,value:p[k],onValue:(v:string)=>{setP(old=>({...old,[k]:v}));if(k==='name')setNameError('');}});
   return <>
     <RiderHeading title="Profile" description="Manage documents, personal details and payment information."/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/documents">Verification options</Link><Link className="btn alt sm" to="/tools/alerts">Alert preferences</Link></div>
     <section className="card rider-panel rider-documents">
       <RiderSection title="Documents" icon="shield" actions={<Badge tone={verified===keys.length?'ok':'warn'}>{verified}/{keys.length} verified</Badge>}/>
       <progress className="bonus-progress document-progress" max={keys.length} value={verified} aria-label="Documents verified"/>
@@ -25,10 +28,10 @@ export default function Profile() {
         {keys.map(k=><div className="rider-doc" key={k}>
           <span className="record-icon"><RiderIcon name={s.docs[k]===2?'check':'document'}/></span>
           <div className="doc-name"><b>{DOC_NAMES[k]}</b><Badge tone={s.docs[k]===2?'ok':s.docs[k]===1?'warn':'mute'}>{DOC_STATE[s.docs[k]]}</Badge></div>
-          {s.docs[k]===0&&<button className="btn alt sm" aria-label={`Upload ${DOC_NAMES[k]}`} onClick={()=>s.uploadDoc(k)}><RiderIcon name="upload"/> Upload</button>}
+          {!CONNECTED&&s.docs[k]===0&&<button className="btn alt sm" aria-label={`Upload ${DOC_NAMES[k]}`} onClick={()=>s.uploadDoc(k)}><RiderIcon name="upload"/> Upload</button>}
         </div>)}
       </div>
-      <div className="rider-demo-controls"><div><b>Demo verification</b><span className="m">No actual file is uploaded. Verification is simulated.</span></div><button className="btn alt sm" onClick={()=>{s.verifyAll();toast('All documents verified');}}>Demo: verify all</button></div>
+      {CONNECTED?<p className="m">Verification is performed by an admin after offline document review. Do not upload personal documents to this local project.</p>:<div className="rider-demo-controls"><div><b>Demo verification</b><span className="m">No actual file is uploaded. Verification is simulated.</span></div><button className="btn alt sm" onClick={()=>{s.verifyAll();toast('All documents verified');}}>Demo: verify all</button></div>}
     </section>
     <form className="rider-profile-form" noValidate onSubmit={e=>{
       e.preventDefault();
@@ -48,14 +51,14 @@ export default function Profile() {
             <Field label="City" {...bind('city')}/>
           </div>
         </section>
-        <div className="rider-profile-secondary">
+        {!CONNECTED&&<div className="rider-profile-secondary">
           <section className="card rider-panel">
             <RiderSection title="Bank account" icon="bank"/>
             <div className="form rider-form-fields">
               <Field label="Account number" inputMode="numeric" autoComplete="off" {...bind('bank')}/>
               <Field label="IFSC code" autoComplete="off" {...bind('ifsc')}/>
             </div>
-            <p className="m rider-footnote">Demo data is stored in this browser. Avoid entering real banking details.</p>
+            <p className="m rider-footnote">{CONNECTED?"Bank details are not stored. Use a payment provider for bank verification.":"Demo data is stored in this browser. Avoid entering real banking details."}</p>
           </section>
           <section className="card rider-panel">
             <RiderSection title="Emergency contact" icon="phone"/>
@@ -64,7 +67,7 @@ export default function Profile() {
               <Field label="Phone" type="tel" {...bind('emgp')}/>
             </div>
           </section>
-        </div>
+        </div>}
       </div>
       <div className="rider-save-bar"><button className="btn" type="submit"><RiderIcon name="check"/> Save profile</button></div>
     </form>

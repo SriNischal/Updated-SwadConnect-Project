@@ -1,3 +1,4 @@
+import { CONNECTED,connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, useToast } from '@swad/ui';
 import { useAdmin } from '../store/useAdminStore';
@@ -38,7 +39,7 @@ export default function Restaurants() {
                   <Identity name={r.n} icon="restaurants"/>
                 </td>
                 <td>{r.area}</td>
-                <td>{r.fssai ? <Badge tone="ok">Checked</Badge> : <Badge>Missing</Badge>}</td>
+                <td>{r.fssai ? <Badge tone="ok">Checked</Badge> : <Badge>Review required</Badge>}{CONNECTED&&r.licenseNumber&&<div className="m">{r.licenseNumber}</div>}{CONNECTED&&!r.fssai&&r.licenseNumber&&<button className="btn alt sm" onClick={()=>{if(window.confirm('Confirm you reviewed the restaurant licence offline.'))connected.send('verifyRestaurantDocuments',r.id);}}>Mark reviewed</button>}</td>
                 <td>{r.rating}</td>
                 <td>
                   <input

@@ -40,7 +40,7 @@ export const COUPONS: Coupon[] = [
 
 export const PROMOS = [
   { icon: 'sparkle', title: 'Late-night cravings till 2 AM', sub: (city: string) => `${city} · today`, hot: true },
-  { icon: 'ticket', title: '50% off your first order', sub: () => 'Use code SWAD50 on orders above ₹199' },
+  { icon: 'ticket', title: '50% off your first order', sub: () => 'SWAD50 · up to ₹100 off · min. ₹199' },
   { icon: 'rupee', title: 'Free delivery all week', sub: () => 'On every order above ₹299, no code needed' },
 ] as const;
 

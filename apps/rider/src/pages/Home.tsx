@@ -1,3 +1,4 @@
+import { CONNECTED, connected } from '../services/connected';
 import { Link } from 'react-router-dom';
 import { Badge, Empty, useToast } from '@swad/ui';
 import { BONUS_SLABS, inr } from '@swad/shared';
@@ -24,14 +25,15 @@ export default function Home() {
       {!s.online?<Empty>You are offline. Go online to get requests.</Empty>:t.requests.length?
         <div className="rider-request-list">{t.requests.map(o=><DeliveryCard key={o.id} o={o}/>)}</div>:
         <Empty>Looking for orders near you…</Empty>}
-      <div className="rider-demo-controls"><div><b>Demo controls</b><span className="m">{s.online?'Generate a sample delivery request.':'Go online first.'}</span></div>
+      {!CONNECTED&&<div className="rider-demo-controls"><div><b>Demo controls</b><span className="m">{s.online?'Generate a sample delivery request.':'Go online first.'}</span></div>
         <button className="btn alt sm" disabled={!s.online} onClick={()=>toast(s.createTestRequest())}>Create test request</button>
-      </div>
+      </div>}
     </section>
   </div>;
 
   return <>
     <RiderHeading title={`Hi, ${s.p.name.trim().split(/\s+/)[0]||'Rider'}`} description={`${s.p.vehicle} · ${s.p.city}`}/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/navigation">Navigation tools</Link><Link className="btn alt sm" to="/tools/safety">Safety</Link></div>
     <section className={`card rider-shift-panel${s.online?' shift-online':''}`} aria-label="Availability and shift">
       <div className="shift-intro"><span className="shift-icon"><RiderIcon name="power"/></span><div><div className="shift-status"><h2>{s.online?'You are online':'You are offline'}</h2><Badge tone={s.online?'ok':'warn'}>{s.online?'Available':'Offline'}</Badge></div>
         <p className="m">{s.online?(t.active?'Complete your current delivery before going offline.':'Ready to receive delivery requests.'):(verified?'Go online when you are ready to deliver.':'Verify your documents to start delivering.')}</p>
@@ -51,12 +53,12 @@ export default function Home() {
         <RiderMetric label="Today's earnings" value={inr(t.today)} hint={`${inr(t.week)} this week`} icon="money" tone="positive"/>
         <RiderMetric label="Deliveries today" value={t.n} hint={nextBonus?`Next bonus at ${nextBonus[0]}`:'All targets reached'} icon="deliveries"/>
         <RiderMetric label="Hours online" value={t.hrs} hint="Today" icon="clock"/>
-        <RiderMetric label="Cash in hand" value={inr(s.cash)} hint={s.cash?'Deposit it on Earnings':'Nothing to deposit'} icon="wallet" tone={s.cash?'warning':'neutral'}/>
+        <RiderMetric label="Cash in hand" value={inr(s.cash)} hint={s.cash?(CONNECTED?'Arrange cash collection with admin':'Deposit it on Earnings'):'Nothing to deposit'} icon="wallet" tone={s.cash?'warning':'neutral'}/>
       </div>
     </section>
     <div className={`rider-home-lower${hasJobs?' rider-demand-only':''}`}>
       {!hasJobs&&work}
-      <section className="card rider-panel rider-demand">
+      {!CONNECTED&&<section className="card rider-panel rider-demand">
         <RiderSection title="Where is demand?" icon="pin" description="Sample delivery demand by area"/>
         <div className="rider-zones">
           {ZONES.map(([name,level])=><div className={`rider-zone demand-${level}`} key={name}>
@@ -65,7 +67,7 @@ export default function Home() {
           </div>)}
         </div>
         <p className="m rider-footnote">Illustrative area demand only; not live order availability.</p>
-      </section>
+      </section>}
     </div>
   </>;
 }

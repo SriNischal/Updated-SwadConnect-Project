@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ago } from '@swad/shared';
 import { DisplaySettings, Modal, Switch, useMeasuredHeight } from '@swad/ui';
 import { useCustomer } from '../store/useCustomerStore';
@@ -7,6 +7,7 @@ import { cartCount, isLive } from '../store/selectors';
 import { LANGS, useT } from '../lib/i18n';
 import { Icon } from './Icon';
 import { LocationModal } from './LocationModal';
+import { DiscoverySearch } from './DiscoverySearch';
 
 type Panel = 'location' | 'language' | 'notifications' | 'account' | 'display' | null;
 
@@ -14,6 +15,8 @@ export function Header() {
   const s = useCustomer();
   const t = useT();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const discovery = pathname === "/" || pathname === "/search";
   const [panel, setPanel] = useState<Panel>(null);
   const close = () => setPanel(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -26,12 +29,12 @@ export function Header() {
   const hasFavourites = s.favourites.length + s.favouriteDishes.length > 0;
 
   return (
-    <header className="hdr" ref={headerRef}>
-      <Link to="/" className="logo" aria-label="SwadConnect home">Swad<b>Connect</b></Link>
+    <header className={"hdr"+(discovery?" discovery-header":"")} ref={headerRef}>
+      <Link to="/" className="logo" aria-label="SwadConnect home"><span className="brand-symbol"><Icon name="flame" filled/></span><span>Swad<b>Connect</b></span></Link>
       <div className="header-location-row">
         <button className="pillbtn delivery-location" onClick={() => setPanel('location')} aria-label={`Delivering to ${destination}, ${s.city}. ${t('changeArea')}`}>
           <Icon name={selected ? (selected.label === 'Home' ? 'home' : selected.label === 'Work' ? 'briefcase' : 'bookmark') : 'pin'} style={{color:'var(--acct)'}}/>
-          <span className="destination-copy">{destination}<small>{selected ? `${selected.label} · ${s.city}` : s.deliveryLocation.area ? s.city : t('changeArea')}</small></span>
+          <span className="destination-copy"><small>{selected ? `Deliver to ${selected.label}` : 'Deliver to'}</small><strong>{destination}</strong>{destination!==s.city&&<small className="location-city"> · {s.city}</small>}</span>
           <Icon name="chevron" size={16}/>
         </button>
         <div className="location-shortcuts">
@@ -40,17 +43,17 @@ export function Header() {
         </div>
       </div>
       <nav className="desktop-nav" aria-label="Desktop navigation">
-        <NavLink to="/search"><Icon name="search"/>{t('search')}</NavLink>
         <NavLink to="/orders">{live && <span className="nav-dot"/>}{t('orders')}</NavLink>
       </nav>
       <div className="header-actions">
         <button className="pillbtn language-control" aria-label="Language" aria-haspopup="dialog" onClick={() => setPanel('language')}><Icon name="globe"/><span className="language-text">{LANGS.find(([k]) => k === s.lang)?.[1]}</span></button>
-        <button className="pillbtn icon-control" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-haspopup="dialog" onClick={() => {setPanel('notifications'); s.markNotificationsRead();}}>
+        <button className="pillbtn icon-control desktop-notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-haspopup="dialog" onClick={() => {setPanel('notifications'); s.markNotificationsRead();}}>
           {unread > 0 && <span className="dot"/>}<Icon name="bell"/>
         </button>
-        <Link className="pillbtn icon-control" to="/checkout" aria-label={`${t('cart')}, ${count} items`}><Icon name="bag"/>{count > 0 && <span className="count">{count}</span>}</Link>
-        <button className="avatar" aria-label="Account menu" aria-haspopup="dialog" onClick={() => setPanel('account')}>{s.name.charAt(0).toUpperCase()}</button>
+        <Link className="pillbtn icon-control desktop-cart" to="/checkout" aria-label={`${t('cart')}, ${count} items`}><Icon name="bag"/>{count > 0 && <span className="count">{count}</span>}</Link>
+        <button className="avatar" aria-label="Account menu" aria-haspopup="dialog" onClick={() => setPanel('account')}>{s.name.charAt(0).toUpperCase()}{unread>0&&<span className="avatar-notification" aria-hidden="true"/>}</button>
       </div>
+      {discovery && <DiscoverySearch/>}
       {panel === 'location' && <LocationModal onClose={close}/>}
       {panel === 'display' && <DisplaySettings onClose={close}/>}
       {panel === 'language' && <Modal title="Language" onClose={close} closeLabel="Close">
@@ -66,6 +69,8 @@ export function Header() {
           <Link className="panel-item" to="/orders" onClick={close}><Icon name="bag"/>{t('orders')}<Icon name="chevronR"/></Link>
           <Link className="panel-item" to="/account#addresses" onClick={close}><Icon name="bookmark"/>Saved addresses<Icon name="chevronR"/></Link>
           <Link className="panel-item" to="/account#favourites" onClick={close}><Icon name="heart"/>Favourites<Icon name="chevronR"/></Link>
+          <button className="panel-item" onClick={() => {setPanel("notifications");s.markNotificationsRead();}}><Icon name="bell"/><span className="g">Notifications</span>{unread>0&&<span className="notification-count">{unread} unread</span>}</button>
+          <Link className="panel-item" to="/account/services" onClick={close}><Icon name="sliders"/>More services<Icon name="chevronR"/></Link>
           <Link className="panel-item" to="/account#one" onClick={close}><Icon name="crown"/>Swad One<Icon name="chevronR"/></Link>
           <div className="panel-item"><Icon name="leaf"/><span className="g">{t('vegMode')}</span><Switch checked={s.vegMode} label="Veg mode" onChange={s.toggleVegMode}/></div>
           <button className="panel-item" onClick={s.toggleTheme}><Icon name={s.theme === 'dark' ? 'sun' : 'moon'}/>{s.theme === 'dark' ? 'Light theme' : 'Dark theme'}</button>

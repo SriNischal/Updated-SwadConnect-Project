@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Badge, Empty, Modal, Switch, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
@@ -39,7 +40,7 @@ export default function Menu(){
       <button className="btn alt" onClick={()=>file.current?.click()}><PartnerIcon name="upload"/> Import from file</button>
       <input type="file" ref={file} aria-label="Import menu CSV" accept=".csv,text/csv" hidden onChange={onImport}/>
       <button className="btn" onClick={()=>setEditing({...NEW_DISH,sec:group==='*'?'':group})}><PartnerIcon name="plus"/> Add dish</button>
-    </PartnerHeading>
+    <Link className="btn alt sm" to="/tools/inventory">Inventory</Link><Link className="btn alt sm" to="/tools/customizations">Menu options</Link></PartnerHeading>
     <section className="card partner-panel">
       <PartnerSection title="Manage menu" icon="menu" actions={<button className="link" onClick={download}><PartnerIcon name="download"/> CSV template</button>}/>
       <div className="partner-filter-fields menu-filters">

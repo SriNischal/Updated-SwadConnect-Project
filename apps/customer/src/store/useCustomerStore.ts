@@ -1,8 +1,10 @@
+import { connected, CONNECTED } from '../services/connected';
+import type { ServerState } from '@swad/shared';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { pick } from '@swad/shared';
-import { restaurantById } from '../data/catalog';
+import { restaurantById, RESTAURANTS } from '../data/catalog';
 import { canonicalCity, knownLocation, locationLabel } from '../data/locations';
 import { favouriteDishKey, isRestaurantServiceable } from '../lib/nearby';
 import { DEFAULT_ADDRESSES, DEFAULT_NOTIFICATIONS, RIDERS } from '../data/content';
@@ -34,7 +36,7 @@ interface Actions {
   applyCoupon: (code: string | null) => void;
   setTip: (n: number) => void;
   toggleDonate: () => void;
-  placeOrder: (o: { payment: string; instructions: string[]; note: string; scheduledFor?: string }) => number;
+  placeOrder: (o: { payment: string; instructions: string[]; note: string; scheduledFor?: string; expectedTotal?:number; idempotency?:string }) => number | Promise<number>;
   cancelOrder: (id: number) => void;
   rateOrder: (id: number, food: number, rider: number, text: string) => void;
   reorder: (id: number) => void;
@@ -221,7 +223,7 @@ export const useCustomer = create<CustomerState>()(
       markNotificationsRead: () => set((s) => void s.notifications.forEach((n) => (n.read = true))),
     })),
     {
-      name: 'swad_customer_v1',
+      name: 'swad_customer_v1', ...(CONNECTED ? {storage:createJSONStorage(()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}}))} : {}),
       version: 2,
       migrate: (persisted) => {
         const old=(persisted??{}) as Partial<CustomerData>;
@@ -235,3 +237,39 @@ export const useCustomer = create<CustomerState>()(
     },
   ),
 );
+
+export function applyConnectedState(snapshot:ServerState, initial:boolean) {
+
+  const {catalogue,...remote}=snapshot;
+  if(Array.isArray(catalogue)) RESTAURANTS.splice(0,RESTAURANTS.length,...catalogue as import('../types').Restaurant[]);
+  const before=useCustomer.getState();
+  const next=remote as Partial<CustomerData>;
+  const addr=next.addresses?.find(a=>a.id===next.addressId);
+  // Selected saved address is authoritative; local city browsing is deliberately not persisted.
+  const loc=addr && (initial||next.addressId!==before.addressId) ? {deliveryLocation:knownLocation(addr),city:knownLocation(addr).city} : {};
+  useCustomer.setState({...next,...loc,...(initial?{cart:{restaurantId:null,lines:[]},coupon:null,tip:0,donate:false}:{}),signedOut:false});
+}
+export function resetConnectedState(){RESTAURANTS.splice(0);useCustomer.setState({...DEFAULTS,addresses:[],addressId:'',orders:[],favourites:[],favouriteDishes:[],cart:{restaurantId:null,lines:[]},wallet:0,notifications:[],signedOut:true});}
+if(CONNECTED){
+  useCustomer.setState({
+    signOut:()=>{void connected.signOut();},
+    signIn:()=>{},
+    removeAddress:(...args:Parameters<Actions['removeAddress']>)=>connected.send('removeAddress',...args),
+    toggleFavourite:(...args:Parameters<Actions['toggleFavourite']>)=>connected.send('toggleFavourite',...args),
+    toggleFavouriteDish:(...args:Parameters<Actions['toggleFavouriteDish']>)=>connected.send('toggleFavouriteDish',...args),
+    cancelOrder:(...args:Parameters<Actions['cancelOrder']>)=>connected.send('cancelOrder',...args),
+    rateOrder:(...args:Parameters<Actions['rateOrder']>)=>connected.send('rateOrder',...args),
+    markNotificationsRead:(...args:Parameters<Actions['markNotificationsRead']>)=>connected.send('markNotificationsRead',...args),
+
+    selectLocation:(location)=>{const next=knownLocation(location);useCustomer.setState({deliveryLocation:next,city:next.city,addressId:''});connected.send('selectLocation',next);},
+    addAddress:(a)=>connected.send('addAddress',{...a,...knownLocation(a)}),
+    selectAddress:(id)=>connected.send('selectAddress',id),
+    placeOrder:async (o)=>{
+      const s=useCustomer.getState();
+      const id=await connected.command('placeOrder',[{restaurant_id:s.cart.restaurantId,address_id:s.addressId,lines:s.cart.lines,coupon:s.coupon,tip:s.tip,donate:s.donate,payment:o.payment,instructions:o.instructions,note:o.note,scheduledFor:o.scheduledFor,expected_total:o.expectedTotal,idempotency:o.idempotency}]);
+      useCustomer.setState({cart:{restaurantId:null,lines:[]},coupon:null,tip:0,donate:false});
+      return Number(id);
+    },
+    joinMembership:()=>{},addMoney:()=>{},
+  });
+}

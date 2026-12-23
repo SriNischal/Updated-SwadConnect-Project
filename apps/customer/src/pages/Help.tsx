@@ -1,8 +1,10 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Faq } from '@swad/ui';
 import { FAQ } from '../data/content';
 import { useCustomer } from '../store/useCustomerStore';
 import { Icon } from '../components/Icon';
+import { PageHeading, SectionHeading, CustomerEmpty } from '../components/CustomerUI';
 
 const TOPICS = ['Missing or wrong item', 'Order delayed', 'Food quality', 'Payment or refund', 'Rider behaviour', 'Something else'];
 
@@ -17,15 +19,12 @@ export default function Help() {
 
   return (
     <div className="help-page">
-      <h1 className="page-title">Help &amp; support</h1>
-      <p className="m page-subtitle">Find answers or prepare a support request.</p>
+      <PageHeading title="Help & support" subtitle="Find answers or prepare a support request." back={{to:"/account",label:"Back to account"}}/>
       <div className="split">
-        <div><section className="card"><label className="lab" htmlFor="faq-search">Search frequently asked questions</label><input id="faq-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Delivery, refunds, payments…"/></section>{filtered.length?<Faq groups={filtered}/>:<p className="empty">No answers match your search.</p>}</div>
+        <div><section className="card help-discovery"><SectionHeading title="Find an answer" icon="help"/><label className="lab" htmlFor="faq-search">Search frequently asked questions</label><div className="menu-search"><Icon name="search"/><input id="faq-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Delivery, refunds, payments…"/>{query&&<button className="search-reset" aria-label="Clear FAQ search" onClick={()=>setQuery("")}><Icon name="x"/></button>}</div></section>{filtered.length?<Faq groups={filtered}/>:<CustomerEmpty icon="search" title="No matching answers" action={<button className="btn alt" onClick={()=>setQuery("")}>Clear FAQ search</button>}/>}</div>
         <section className="card" style={{ alignSelf: 'start' }}>
-          <h2 style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <Icon name="chat" style={{ color: 'var(--acc)' }} /> Chat with us
-          </h2>
-          <form className="form support-form" onSubmit={e=>{e.preventDefault();setStatus(msg.trim()?'saved':'error');}}>
+          <SectionHeading title="Prepare a request" icon="chat" description="Describe an order or account issue."/>
+          <form className="form support-form" onSubmit={async e=>{e.preventDefault();if(!msg.trim()){setStatus('error');return;}if(CONNECTED){try{await connected.command('createTicket',[orderId?Number(orderId):null,topic,msg]);setStatus('saved');setMsg('');}catch{}return;}setStatus('saved');}}>
             <div className="f">
               <label className="lab" htmlFor="h_o">
                 Order
@@ -56,8 +55,8 @@ export default function Help() {
               <textarea id="h_m" rows={4} value={msg} onChange={(e) => {setMsg(e.target.value);setStatus(null);}} placeholder="Tell us what happened. Photos can be added once uploads are connected." />
             </div>
             {status==='error'&&<p className="f field-error" role="alert">Describe the problem before continuing.</p>}
-            {status==='saved'&&<p className="f support-status" role="status">Your request is ready for review. This demo is not connected to a support service; no message was sent.</p>}
-            <button className="btn f" type="submit">Prepare support request</button>
+            {status==='saved'&&<p className="f support-status" role="status">{CONNECTED?'Your support ticket was submitted to the admin console.':'Your request is ready for review. This demo is not connected to a support service; no message was sent.'}</p>}
+            <button className="btn f" type="submit">{CONNECTED?'Submit support request':'Prepare support request'}</button>
           </form>
           <p className="m">For a safety emergency, call 112.</p>
         </section>

@@ -1,7 +1,7 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Empty, Modal, useToast } from '@swad/ui';
-import { CITIES } from '../data/catalog';
 import { localFood, localSuggestions, restaurantsForLocation, shownPrice } from '../lib/nearby';
 import { CRAVINGS, PROMOS, cravingImg } from '../data/content';
 import { img } from '../data/images';
@@ -16,12 +16,12 @@ import { LocationModal } from '../components/LocationModal';
 
 const DEFAULT_FILTERS: KitchenFilters = { diet: 'all', pureVeg: false, rated4: false, under30: false, offers: false, protein: false, craving: null, sort: 'distance' };
 
-function FoodCollection({ title, description, children }: {title:string;description?:string;children:ReactNode[]}) {
+function FoodCollection({ id, title, description, children }: {id:string;title:string;description?:string;children:ReactNode[]}) {
   const [expanded,setExpanded]=useState(false);
   const visible=expanded?children:children.slice(0,4);
-  return <section className="section food-collection">
+  return <section id={id} className="section food-collection">
     <div className="head"><div><h3 className="big">{title}</h3>{description&&<p className="lead">{description}</p>}</div>
-      {children.length>4&&<button className="link" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Show less':`View all ${children.length}`}</button>}
+      {children.length>4&&<button className="link" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'Show less':'See all'} <Icon name={expanded?'chevron':'arrowR'}/></button>}
     </div>
     <div className="food-grid" aria-label={title}>{visible}</div>
   </section>;
@@ -30,21 +30,21 @@ function FoodCollection({ title, description, children }: {title:string;descript
 export default function Home() {
   const s = useCustomer();
   const t = useT();
-  const nav = useNavigate();
   const toast = useToast();
   const now = useTick(5000);
-  const [q, setQ] = useState('');
   const [loc, setLoc] = useState(false);
   const [group, setGroup] = useState(false);
+  const [offerIndex, setOfferIndex] = useState(1);
+  const [allCuisines, setAllCuisines] = useState(false);
+  const [allRestaurants, setAllRestaurants] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [f, setF] = useState<KitchenFilters>(DEFAULT_FILTERS);
-  useEffect(()=>setF(DEFAULT_FILTERS),[s.deliveryLocation]);
+  useEffect(()=>{setF(DEFAULT_FILTERS);setAllRestaurants(false);setAllCuisines(false);},[s.deliveryLocation]);
 
   const inCity=restaurantsForLocation(s.deliveryLocation);
   const visibleKitchens=inCity.filter(r=>!s.vegMode||r.menu.some(d=>d.diet==='veg'));
   const kitchens=filterKitchens(inCity,f,s.vegMode);
   const area=s.deliveryLocation.area||s.city;
-  const avgRating=visibleKitchens.length?visibleKitchens.reduce((a,r)=>a+r.rating,0)/visibleKitchens.length:0;
-  const avgEta=visibleKitchens.length?Math.round(visibleKitchens.reduce((a,r)=>a+r.eta,0)/visibleKitchens.length):0;
   const live=s.orders.find(o=>isLive(o,now));
   const orderedIds=new Set(s.orders.filter(o=>!o.cancelled).map(o=>o.restaurantId));
   const pastRestaurants=visibleKitchens.filter(r=>orderedIds.has(r.id));
@@ -52,16 +52,12 @@ export default function Home() {
   const suggested=localSuggestions(visibleKitchens,s.vegMode);
   const protein=food.filter(({d})=>(d.protein??0)>=25).sort((a,b)=>a.r.distanceKm-b.r.distanceKm||(b.d.protein??0)-(a.d.protein??0)).slice(0,12);
   const budget=food.filter(({d})=>shownPrice(d)<=199&&shownPrice(d)>=99).sort((a,b)=>a.r.distanceKm-b.r.distanceKm||shownPrice(a.d)-shownPrice(b.d)).slice(0,12);
-  const popular=[...new Set([...(CITIES.find(c=>c.name===s.city)?.popular??[]).filter(p=>visibleKitchens.some(r=>matchesText(r,p))),...suggested.map(({d})=>d.name)])].slice(0,4);
-  const cravings=CRAVINGS.filter(c=>visibleKitchens.some(r=>matchesText(r,c.match)));
+  const cravings=CRAVINGS.filter(c=>visibleKitchens.some(r=>matchesText(r,c.match))&&(!s.vegMode||c.match!=='butter chicken'));
   const toggle = (k: keyof KitchenFilters) => setF((x) => ({ ...x, [k]: !x[k] }));
+  const promo = PROMOS[offerIndex];
+  const offerImages = s.vegMode?(['vegBiryani','thali','southPlatter'] as const):(['biryaniBowl','biryaniServe','southPlatter'] as const);
+  const activeFilters=Number(f.diet!=='all')+[f.pureVeg,f.rated4,f.under30,f.offers,f.protein,!!f.craving].filter(Boolean).length;
 
-  const search = (term = q) => {
-    const v = term.trim();
-    if (!v) return;
-    s.addRecentSearch(v);
-    nav(`/search?q=${encodeURIComponent(v)}`);
-  };
   const pickCraving = (m: string | null) => {
     setF((x) => ({ ...x, craving: m }));
     if (m) document.getElementById('kitchens')?.scrollIntoView({ behavior: 'smooth' });
@@ -69,60 +65,26 @@ export default function Home() {
 
   return (
     <div className="customer-home">
-      <div className="home-intro">
-      <section className="hero" style={{ backgroundImage: `url(${img('biryaniBowl', 1600)})` }}>
-        <div className="eyebrow">
-          {t('namaste')}, {area}
-        </div>
-        <h1>
-          {t('hero1')}
-          <br />
-          {t('hero2')}
-        </h1>
-        <p className="lead hero-lead-desktop">{visibleKitchens.length?t('heroSub', { n: visibleKitchens.length, city: area }):'Save your delivery location to discover restaurants when they are available.'}</p>
-        <p className="lead hero-lead-mobile">{visibleKitchens.length?t('heroMobileSub', { n: visibleKitchens.length, city: area }):'No kitchens available at this location yet.'}</p>
-        {visibleKitchens.length>0&&<div className="seg" style={{ marginTop: '1.5rem' }}>
-          <span className="stat">
-            <Icon name="star" filled style={{ color: 'var(--acc)' }} /> {avgRating.toFixed(1)} avg rating
-          </span>
-          <span className="stat">
-            <Icon name="clock" style={{ color: 'var(--acc)' }} /> {avgEta} min avg delivery
-          </span>
-          <span className="stat">
-            <Icon name="shield" style={{ color: 'var(--ok)' }} /> Sample kitchens
-          </span>
-        </div>}
+      <section className="discovery-start" aria-label="Food discovery">
+        <div className="welcome-line"><h1><span className="home-brandmark" aria-hidden="true"><Icon name="flame" filled/></span>{t('namaste')}, {s.name.split(' ')[0] || area}!</h1><button className="quick-veg" aria-pressed={s.vegMode} onClick={s.toggleVegMode}><Icon name="leaf"/><span>Veg mode</span><span className={`veg-switch ${s.vegMode?'enabled':''}`} aria-hidden="true"/></button></div>
       </section>
-
-      <div className="searchcard">
-        <form
-          className="searchrow"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            search();
-          }}
-        >
-          <input aria-label="Search dishes or kitchens" placeholder={t('searchPh')} value={q} onChange={(e) => setQ(e.target.value)} />
-          <button className="btn lg" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            {t('findFood')} <Icon name="arrowR" />
-          </button>
-        </form>
-        {popular.length>0&&<div className="popular">
-          <span className="eyebrow">{t('popularIn', { city: area })}</span>
-          <div className="popular-chips" role="group" aria-label={t('popularIn', { city: area })}>
-            {popular.map((p) => (
-              <button key={p} className="chip" onClick={() => search(p)}>
-                {p}
-              </button>
-            ))}
-          </div>
-        </div>}
-      </div>
-      </div>
-      {inCity.length>0&&<a className="browse-nearby" href="#kitchens"><Icon name="pin"/> Browse {visibleKitchens.length} nearby restaurants <Icon name="arrowR"/></a>}
-      {!s.deliveryLocation.coordinates&&inCity.length>0&&<div className="banner location-estimate">Distances are estimated from the city centre. Choose a mapped area or use GPS for closer results.</div>}
-      {inCity.length===0&&<section className="card no-local-restaurants"><h2>No restaurants available in {area} yet</h2><p className="m">You can save this address. The sample catalogue currently has restaurants only in selected areas of Delhi NCR, Hyderabad and Vijayawada.</p><button className="btn" onClick={()=>setLoc(true)}>Change delivery location</button></section>}
+      {visibleKitchens.length>0&&<section className="offer-deck" aria-label="Offers">
+        <div className={`featured-offer offer-tone-${offerIndex}`}>
+          <a href="#kitchens" className="featured-offer-copy">
+            <span className="offer-kicker"><Icon name={promo.icon}/>{offerIndex===1?'Welcome offer':'SwadConnect offers'}</span>
+            <h2>{promo.title}</h2>
+            <p>{promo.sub(s.city)}</p>
+            <span className="offer-cta">Explore restaurants <Icon name="arrowR"/></span>
+          </a>
+          <div className="offer-photo"><Img src={img(offerImages[offerIndex],800)} alt="" priority/>
+        <div className="offer-controls" aria-label="Browse offers">
+          <button type="button" className="offer-arrow" aria-label="Previous offer" onClick={()=>setOfferIndex((offerIndex+PROMOS.length-1)%PROMOS.length)}><Icon name="arrowL"/></button>
+          <span className="offer-position" aria-live="polite">Offer {offerIndex+1} of {PROMOS.length}</span>
+          <button type="button" className="offer-arrow" aria-label="Next offer" onClick={()=>setOfferIndex((offerIndex+1)%PROMOS.length)}><Icon name="arrowR"/></button>
+        </div></div>
+        </div>
+      </section>}
+      {inCity.length===0&&<section className="card no-local-restaurants"><h2>No restaurants available in {area} yet</h2><p className="m">You can save this address. {CONNECTED?'Approved kitchens appear here when they are accepting orders in your delivery area.':'The sample catalogue currently has restaurants only in selected areas of Delhi NCR, Hyderabad and Vijayawada.'}</p><button className="btn" onClick={()=>setLoc(true)}>Change delivery location</button></section>}
 
       {s.vegMode && (
         <div className="vegbar">
@@ -134,7 +96,7 @@ export default function Home() {
       )}
 
       {live && (
-        <Link to={`/orders/${live.id}`} className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1.5rem', textDecoration: 'none', borderColor: 'var(--acc)' }}>
+        <Link to={`/orders/${live.id}`} className="card live-order">
           <Icon name="bike" size={28} style={{ color: 'var(--acc)' }} />
           <div style={{ flex: 1 }}>
             <b>
@@ -146,139 +108,60 @@ export default function Home() {
         </Link>
       )}
 
-      {pastRestaurants.length > 0 && (
-        <section className="section">
-          <h3 className="big">Your usuals</h3>
-          <div className="food-grid">
-            {pastRestaurants.map((r) => r && <MiniCard key={r.id} r={r} note="Reorder in one tap from Orders" />)}
-          </div>
-        </section>
-      )}
-
-      {cravings.length>0&&<section className="section">
-        <div className="head" style={{ alignItems: 'flex-end' }}>
-          <div>
-            <h3 className="big">{t('craving')}</h3>
-            
-          </div>
-          <button className="pillbtn" onClick={() => pickCraving(null)}>
-            <Icon name="leaf" /> Show everything
-          </button>
+      {cravings.length>0&&<section className="section cuisine-section">
+        <div className="head"><h3 className="big">{t('craving')}</h3>{cravings.length>4&&<button className="link cuisine-more" aria-expanded={allCuisines} onClick={()=>setAllCuisines(!allCuisines)}>{allCuisines?'Show less':'See all'} <Icon name={allCuisines?'chevron':'arrowR'}/></button>}</div>
+        <div className={`cuisine-grid ${allCuisines?'expanded':''}`}>
+          {cravings.map(c=><button key={c.label} className={`crave${f.craving===c.match?' on':''}`} aria-label={c.label} aria-pressed={f.craving===c.match} onClick={()=>pickCraving(f.craving===c.match?null:c.match)}><Img src={cravingImg(s.vegMode?(c.match==='biryani'?'vegBiryani':c.match==='north indian'?'paneerButter':c.match==='high protein'?'paneerPlatter':c.img):c.img)} alt=""/><span>{c.label}</span></button>)}
         </div>
-        <div className="rail" style={{ marginTop: '1.25rem' }}>
-          {cravings.map((c) => (
-            <button key={c.label} className={`crave${f.craving === c.match ? ' on' : ''}`} aria-label={c.label} aria-pressed={f.craving === c.match} onClick={() => pickCraving(f.craving === c.match ? null : c.match)}>
-              <Img src={cravingImg(c.img)} alt="" />
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {f.craving&&<button className="link" onClick={()=>pickCraving(null)}>Show everything</button>}
       </section>}
 
-      {visibleKitchens.length>0&&<div className="promos" role="region" aria-label="Offers">
-        {PROMOS.map((p) => (
-          <div key={p.title} className={`promo${'hot' in p ? ' hot' : ''}`}>
-            <span className="ib">
-              <Icon name={p.icon} size={24} />
-            </span>
-            <div>
-              <b>{p.title}</b>
-              <span className="m">{p.sub(s.city)}</span>
-            </div>
-          </div>
-        ))}
-      </div>}
+      {visibleKitchens.length>0&&<nav className="collection-shortcuts premium-collections" aria-label="Food collections">
+        {suggested.length>0&&<a href="#suggested"><Img src={suggested.find(({d})=>d.img)?.d.img} alt=""/><span><Icon name="sparkle"/> For you</span></a>}
+        {budget.length>0&&<a href="#value"><Img src={budget.find(({d})=>d.img)?.d.img} alt=""/><span><Icon name="rupee"/> Under ₹199</span></a>}
+        {protein.length>0&&<a href="#protein"><Img src={protein.find(({d})=>d.img)?.d.img} alt=""/><span><Icon name="dumbbell"/> High protein</span></a>}
+      </nav>}
+
+      {inCity.length>0&&<section className="section restaurants-section" id="kitchens">
+        <div className="head restaurants-head">
+          <div><h3 className="big">{f.craving ? `${f.craving.replace(/\b\w/g, c=>c.toUpperCase())} in ${area}` : `Restaurants near ${area}`}</h3><p className="lead">{kitchens.length} restaurants · {s.deliveryLocation.coordinates?'Estimated distance':'City-centre estimates'}</p></div>
+          <button className="btn alt filter-trigger" aria-haspopup="dialog" onClick={()=>setFiltersOpen(true)}><Icon name="sliders"/> Filters{activeFilters>0&&<span className="active-count">{activeFilters}</span>}</button>
+        </div>
+        <div className="quick-filters">
+          <button aria-pressed={f.rated4} className={`chip${f.rated4?' on':''}`} onClick={()=>toggle('rated4')}><Icon name="star"/> Rated 4.0+</button>
+          <button aria-pressed={f.under30} className={`chip${f.under30?' on':''}`} onClick={()=>toggle('under30')}><Icon name="timer"/> Under 30 min</button>
+          <button aria-pressed={f.offers} className={`chip quick-offers${f.offers?' on':''}`} onClick={()=>toggle('offers')}><Icon name="percent"/> Offers</button>
+          <label className="sort-inline"><Icon name="sort"/><select aria-label="Sort kitchens" value={f.sort} onChange={e=>setF({...f,sort:e.target.value as KitchenFilters['sort']})}><option value="distance">Nearest first</option><option value="recommended">Recommended</option><option value="rating">Rating: high to low</option><option value="time">Delivery time</option><option value="costLow">Cost: low to high</option><option value="costHigh">Cost: high to low</option></select></label>
+          {activeFilters>0&&<button className="link" onClick={()=>setF(DEFAULT_FILTERS)}>Reset filters</button>}
+        </div>
+        {kitchens.length ? <>
+          <div className={`rcard-grid home-restaurants ${allRestaurants?'expanded':''}`}>{kitchens.map(r=><RestaurantCard key={r.id} r={r}/>)}</div>
+          {kitchens.length>4&&<button className="btn alt all-restaurants" aria-expanded={allRestaurants} onClick={()=>setAllRestaurants(!allRestaurants)}>{allRestaurants?'Show fewer restaurants':`View all ${kitchens.length} restaurants`} <Icon name={allRestaurants?'chevron':'arrowR'}/></button>}
+        </> : <Empty>No kitchens match these filters. <button className="link" onClick={()=>setF(DEFAULT_FILTERS)}>Clear filters</button></Empty>}
+        {!s.deliveryLocation.coordinates&&<p className="distance-note"><Icon name="pin"/> Distances are estimated from the city centre. Choose a mapped area or use GPS for closer results.</p>}
+      </section>}
+
+      {pastRestaurants.length>0&&<section className="section"><h3 className="big">Order again</h3><div className="food-grid">{pastRestaurants.map(r=><MiniCard key={r.id} r={r} note="Reorder from Orders"/>)}</div></section>}
+      {suggested.length>0&&<FoodCollection id="suggested" key={`suggested-${area}`} title="Picked for you" description={`Popular dishes from restaurants near ${area}`}>{suggested.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}</FoodCollection>}
+      {budget.length>0&&<FoodCollection id="value" key={`budget-${area}`} title="Meals under ₹199">{budget.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}</FoodCollection>}
+      {protein.length>0&&<FoodCollection id="protein" key={`protein-${area}`} title="High-protein picks near you" description="25 g or more protein per serving">{protein.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} protein showDistance/>)}</FoodCollection>}
 
       {visibleKitchens.length>0&&<section className="section home-actions-section" aria-label="Ordering options">
+        <h3 className="big">More ways to order</h3>
         <div className="home-actions">
-          <button className="promo" style={{ textAlign: 'left', cursor: 'pointer', color: 'inherit', font: 'inherit' }} onClick={() => setGroup(true)}>
-            <span className="ib">
-              <Icon name="users" size={24} />
-            </span>
-            <div>
-              <b>Group order</b>
-              <span className="m">Share a cart link, everyone adds their own dishes</span>
-            </div>
-          </button>
-          <Link to={s.cart.lines.length?'/checkout#schedule':'/#kitchens'} className="promo" style={{ textDecoration: 'none' }}>
-            <span className="ib">
-              <Icon name="calendar" size={24} />
-            </span>
-            <div>
-              <b>Schedule for later</b>
-              <span className="m">{s.cart.lines.length?'Choose your delivery slot':'Choose dishes, then schedule'}</span>
-            </div>
-          </Link>
-          <Link to="/account#one" className="promo" style={{ textDecoration: 'none' }}>
-            <span className="ib">
-              <Icon name="crown" size={24} />
-            </span>
-            <div>
-              <b>{s.member ? 'You are a Swad One member' : 'Join Swad One'}</b>
-              <span className="m">Free delivery above ₹149 and extra offers</span>
-            </div>
-          </Link>
+          <button className="promo" onClick={()=>setGroup(true)}><span className="ib"><Icon name="users"/></span><div><b>Group order</b><span className="m">Share a cart with friends</span></div><Icon name="chevronR"/></button>
+          <Link to={s.cart.lines.length?'/checkout#schedule':'/#kitchens'} className="promo"><span className="ib"><Icon name="calendar"/></span><div><b>Schedule for later</b><span className="m">{s.cart.lines.length?'Choose your delivery slot':'Choose dishes, then schedule'}</span></div><Icon name="chevronR"/></Link>
+          <Link to="/account#one" className="promo"><span className="ib"><Icon name="crown"/></span><div><b>{s.member?'Swad One membership':'Join Swad One'}</b><span className="m">Free delivery above ₹149 and extra offers</span></div><Icon name="chevronR"/></Link>
         </div>
       </section>}
 
-      {suggested.length>0&&<FoodCollection key={`suggested-${area}`} title={`Suggested foods in ${area}`}>{suggested.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}</FoodCollection>}
-      {protein.length>0&&<FoodCollection key={`protein-${area}`} title="High-protein picks near you" description="25 g or more protein per serving">{protein.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} protein showDistance/>)}</FoodCollection>}
-      {budget.length>0&&<FoodCollection key={`budget-${area}`} title="Meals under ₹199">{budget.map(({d,r})=><SuggestedFoodCard key={d.id} dish={d} restaurant={r} showDistance/>)}</FoodCollection>}
-
-      {inCity.length>0&&<section className="section" id="kitchens">
-        <h3 className="big">{f.craving ? `${f.craving.replace(/\b\w/g, (c) => c.toUpperCase())} in ${area}` : `Restaurants near ${area}`}</h3>
-        <p className="lead">
-          {kitchens.length} kitchen{kitchens.length === 1 ? '' : 's'} near {area} · estimated distances
-        </p>
-        <div className="filters">
-          <div className="seggroup" role="group" aria-label="Diet">
-            <button className={`chip${f.diet === 'all' ? ' on' : ''}`} aria-pressed={f.diet==='all'} onClick={() => setF({ ...f, diet: 'all' })}>
-              All
-            </button>
-            <button className={`chip${f.diet === 'veg' ? ' on' : ''}`} aria-pressed={f.diet==='veg'} onClick={() => setF({ ...f, diet: 'veg' })}>
-              <Icon name="leaf" /> Veg
-            </button>
-            <button className={`chip${f.diet === 'egg' ? ' on' : ''}`} aria-pressed={f.diet==='egg'} onClick={() => setF({ ...f, diet: 'egg' })}>
-              <Icon name="egg" /> Egg
-            </button>
-          </div>
-          {(
-            [
-              ['pureVeg', 'leaf', 'Pure veg'],
-              ['rated4', 'star', 'Rated 4.0+'],
-              ['under30', 'timer', 'Under 30 min'],
-              ['offers', 'percent', 'Great offers'],
-              ['protein', 'dumbbell', 'High protein'],
-            ] as const
-          ).map(([k, icon, l]) => (
-            <button key={k} className={`chip${f[k] ? ' on' : ''}`} aria-pressed={f[k]} onClick={() => toggle(k)}>
-              <Icon name={icon} /> {l}
-            </button>
-          ))}
-          <button className="link" onClick={()=>setF(DEFAULT_FILTERS)}>Reset filters</button>
-          <select aria-label="Sort kitchens" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value as KitchenFilters['sort'] })}>
-            <option value="distance">Nearest first</option>
-            <option value="recommended">Recommended</option>
-            <option value="rating">Rating: high to low</option>
-            <option value="time">Delivery time</option>
-            <option value="costLow">Cost: low to high</option>
-            <option value="costHigh">Cost: high to low</option>
-          </select>
+      {filtersOpen&&<Modal title="Filter restaurants" onClose={()=>setFiltersOpen(false)} closeLabel="Close" actions={<><button className="btn alt" onClick={()=>setF(DEFAULT_FILTERS)}>Reset filters</button><button className="btn" onClick={()=>setFiltersOpen(false)}>Show {kitchens.length} restaurants</button></>}>
+        <div className="filter-modal">
+          <fieldset><legend>Diet</legend><div className="seggroup" role="group" aria-label="Diet">{(['all','veg','egg'] as const).map(d=><button key={d} className={`chip${f.diet===d?' on':''}`} aria-pressed={f.diet===d} onClick={()=>setF({...f,diet:d})}>{d==='all'?'All':d==='veg'?'Veg':'Egg'}</button>)}</div></fieldset>
+          <fieldset><legend>Preferences</legend>{([['pureVeg','Pure veg'],['rated4','Rated 4.0+'],['under30','Under 30 min'],['offers','Great offers'],['protein','High protein']] as const).map(([key,label])=><label className="opt" key={key}><input type="checkbox" checked={f[key]} onChange={()=>toggle(key)}/><span>{label}</span></label>)}</fieldset>
+          {f.craving&&<button className="link" onClick={()=>setF({...f,craving:null})}>Clear {f.craving} cuisine</button>}
         </div>
-        {kitchens.length ? (
-          <div className="rcard-grid">
-            {kitchens.map((r) => <RestaurantCard key={r.id} r={r} />)}
-          </div>
-        ) : (
-          <Empty>
-            No kitchens match these filters.{' '}
-            <button className="link" onClick={() => setF(DEFAULT_FILTERS)}>
-              Clear filters
-            </button>
-          </Empty>
-        )}
-      </section>}
-
+      </Modal>}
       {loc && <LocationModal onClose={() => setLoc(false)} />}
       {group && (
         <Modal

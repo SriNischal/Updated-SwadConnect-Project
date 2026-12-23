@@ -1,5 +1,7 @@
+import { CONNECTED, connected } from '../services/connected';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { Badge, Empty, Modal, useToast } from '@swad/ui';
+import { LiveOrderTracking, Badge, Empty, Modal, useToast } from '@swad/ui';
 import { LIVE_ORDER_STATUSES, ago, inr, type OrderStatus } from '@swad/shared';
 import { useAdmin } from '../store/useAdminStore';
 import { ORDER_LABEL, restaurantName, riderName, statusTone } from '../store/selectors';
@@ -34,6 +36,7 @@ export default function Orders() {
   return (
     <>
       <PageHeader title="Orders" description="Track orders, assign riders and manage cancellations."/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/dispatch">Dispatch control</Link><Link className="btn alt sm" to="/tools/refunds">Refund review</Link></div>
       <section className="card admin-list-panel">
         <div className="admin-list-toolbar">
           <Filters label="Order status" value={filter} options={tabs} onChange={setFilter} compact/>
@@ -101,6 +104,7 @@ export default function Orders() {
 
       {view && (
         <Modal title={`Order #${view.id}`} closeLabel="Close" onClose={() => setViewId(null)} width={520}>
+          {CONNECTED&&view.rider&&!["delivered","cancelled","rejected"].includes(view.st)&&<LiveOrderTracking key={view.id} client={connected} orderId={view.id} browserKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}/>}
           <div className="order-detail-status"><Badge tone={statusTone(view.st)}>{ORDER_LABEL[view.st]}</Badge><b>{inr(view.total)}</b></div>
           <dl className="admin-detail-grid">
             <div><dt>Customer</dt><dd>{view.cust}</dd></div>

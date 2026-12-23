@@ -7,6 +7,6 @@ export default defineConfig({
     port: 5184,
     strictPort: true,
     // Calls to /api go to the FastAPI backend during development.
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: { '/api': 'http://127.0.0.1:8000' },
   },
 });

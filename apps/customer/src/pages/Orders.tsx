@@ -4,7 +4,10 @@ import { Badge, ChipTabs, Empty, Modal, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { useCustomer } from '../store/useCustomerStore';
 import { STAGES, trackStage } from '../store/selectors';
-import { useTick } from '../components/Bits';
+import { Img, useTick } from '../components/Bits';
+import { restaurantById } from '../data/catalog';
+import { PageHeading, CustomerEmpty } from '../components/CustomerUI';
+import { Icon } from '../components/Icon';
 
 export default function Orders() {
   const s = useCustomer();
@@ -19,9 +22,9 @@ export default function Orders() {
 
   return (
     <div className="orders-page">
-      <h1 className="page-title">Your orders</h1>
-      <p className="m page-subtitle">Track deliveries, review past orders, or order again.</p>
+      <PageHeading title="Your orders" subtitle="Track deliveries and revisit your favourites."/>
       <ChipTabs value={filter} onChange={setFilter} options={[{value:'all',label:'All',count:s.orders.length},{value:'active',label:'Active',count:s.orders.filter(o=>state(o)==='active').length},{value:'scheduled',label:'Scheduled'},{value:'delivered',label:'Delivered'},{value:'cancelled',label:'Cancelled'}]}/>
+      <div className="sc-feature-actions"><Link className="btn alt sm" to="/account/services/receipts">Order receipts</Link><Link className="btn alt sm" to="/account/services/refunds">Refund help</Link></div>
       <div className="orders-list">
       {visible.length ? (
         visible.map((o) => {
@@ -29,13 +32,7 @@ export default function Orders() {
           const done = st === 'delivered';
           return (
             <article className="card order-card" key={o.id}>
-              <div className="head">
-                <div>
-                  <b style={{ fontSize: '1.125rem' }}>{o.restaurantName}</b>
-                  <div className="m">
-                    #{o.id} · {new Date(o.placedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} · {inr(o.bill.total)}
-                  </div>
-                </div>
+              <div className="order-card-top"><div className="order-photo"><Img src={restaurantById(o.restaurantId)?.img} alt=""/></div><div className="order-card-restaurant"><h2>{o.restaurantName}</h2><p className="m">#{o.id} · {new Date(o.placedAt).toLocaleString('en-IN', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})}</p><b className="order-total">{inr(o.bill.total)}</b></div><div className="order-status">
                 {o.cancelled ? (
                   <Badge tone="bad">Cancelled</Badge>
                 ) : o.scheduledFor ? (
@@ -45,8 +42,8 @@ export default function Orders() {
                 ) : (
                   <Badge>{STAGES.find(([k]) => k === st)?.[1]}</Badge>
                 )}
-              </div>
-              <p className="m">{o.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}</p>
+              </div></div>
+              <p className="m order-line-summary">{o.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}</p>
               <div className="seg">
                 <Link className="btn alt sm" to={`/orders/${o.id}`}>
                   {done || o.cancelled ? 'View details' : 'Track order'}
@@ -70,9 +67,7 @@ export default function Orders() {
           );
         })
       ) : (
-        <Empty>
-          {s.orders.length?'No orders in this category.':<>No orders yet. <Link className="link" to="/">Find something tasty</Link></>}
-        </Empty>
+        <CustomerEmpty icon="bag" title={s.orders.length?"No orders in this category":"No orders yet"} description="Your order history appears here." action={<Link className="btn" to="/">Find something tasty</Link>}/>
       )}
       </div>
       {replace!==null&&<Modal title="Replace your cart?" onClose={()=>setReplace(null)} actions={<button className="btn" onClick={()=>reorder(replace)}>Replace and reorder</button>}><p>Your current cart will be replaced with the items from this order.</p></Modal>}

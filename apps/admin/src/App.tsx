@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import PlatformTools from './pages/PlatformTools';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import Orders from './pages/Orders';
@@ -21,6 +22,8 @@ export default function App() {
         <Route path="payouts" element={<Payouts />} />
         <Route path="support" element={<Support />} />
         <Route path="settings" element={<Settings />} />
+        <Route path="tools" element={<PlatformTools />} />
+        <Route path="tools/:module" element={<PlatformTools />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

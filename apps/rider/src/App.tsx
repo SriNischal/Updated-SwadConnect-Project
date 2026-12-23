@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import RiderTools from './pages/RiderTools';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Deliveries from './pages/Deliveries';
@@ -17,6 +18,8 @@ export default function App() {
         <Route path="incentives" element={<Incentives />} />
         <Route path="profile" element={<Profile />} />
         <Route path="help" element={<Help />} />
+        <Route path="tools" element={<RiderTools />} />
+        <Route path="tools/:module" element={<RiderTools />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

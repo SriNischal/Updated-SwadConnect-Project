@@ -1,0 +1,1095 @@
+{
+  "customer": {
+    "payments": {
+      "method": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "UPI",
+          "Debit / credit card",
+          "Net banking",
+          "Pay on delivery"
+        ]
+      },
+      "remember": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "wallet": {
+      "amount": {
+        "kind": "numberField",
+        "required": true,
+        "min": 10.0,
+        "max": 10000.0
+      },
+      "method": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "UPI",
+          "Card",
+          "Net banking"
+        ]
+      }
+    },
+    "refunds": {
+      "order": {
+        "kind": "choice",
+        "required": true
+      },
+      "reason": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Duplicate payment",
+          "Order cancelled",
+          "Missing items",
+          "Incorrect charge",
+          "Other"
+        ]
+      },
+      "details": {
+        "kind": "noteField",
+        "required": false
+      }
+    },
+    "schedule": {
+      "date": {
+        "kind": "dateField",
+        "required": true
+      },
+      "time": {
+        "kind": "timeField",
+        "required": true
+      },
+      "address": {
+        "kind": "choice",
+        "required": true
+      }
+    },
+    "group": {
+      "name": {
+        "kind": "textField",
+        "required": true
+      },
+      "people": {
+        "kind": "numberField",
+        "required": true,
+        "min": 2.0,
+        "max": 50.0
+      },
+      "date": {
+        "kind": "dateField",
+        "required": true
+      },
+      "deadline": {
+        "kind": "timeField",
+        "required": true
+      },
+      "bill": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Host pays",
+          "Split bill"
+        ]
+      }
+    },
+    "location": {
+      "address": {
+        "kind": "choice",
+        "required": true
+      },
+      "label": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Home",
+          "Work",
+          "Other"
+        ]
+      },
+      "area": {
+        "kind": "textField",
+        "required": true
+      },
+      "pin": {
+        "kind": "textField",
+        "required": false
+      }
+    },
+    "rewards": {
+      "interest": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Membership",
+          "Referral rewards",
+          "Cashback",
+          "Loyalty points"
+        ]
+      },
+      "offers": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "notifications": {
+      "orders": {
+        "kind": "checkField",
+        "required": false
+      },
+      "promo": {
+        "kind": "checkField",
+        "required": false
+      },
+      "email": {
+        "kind": "checkField",
+        "required": false
+      },
+      "sms": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "support-chat": {
+      "topic": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Active order",
+          "Payment or refund",
+          "Delivery address",
+          "Restaurant feedback",
+          "Account"
+        ]
+      },
+      "channel": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Chat",
+          "Masked callback"
+        ]
+      },
+      "message": {
+        "kind": "noteField",
+        "required": false
+      }
+    },
+    "security": {
+      "action": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Verify mobile number",
+          "Verify email",
+          "Change password",
+          "Manage signed-in devices",
+          "Request account deletion"
+        ]
+      },
+      "confirm": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "diet": {
+      "diet": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "No preference",
+          "Vegetarian",
+          "Egg allowed",
+          "High protein",
+          "Vegan"
+        ]
+      },
+      "budget": {
+        "kind": "numberField",
+        "required": true,
+        "min": 50.0,
+        "max": 5000.0
+      },
+      "allergens": {
+        "kind": "checkField",
+        "required": false
+      }
+    }
+  },
+  "partner": {
+    "verification": {
+      "document": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "FSSAI licence",
+          "Business registration",
+          "Owner identity",
+          "Tax registration",
+          "Bank verification"
+        ]
+      },
+      "ready": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "service-area": {
+      "zone": {
+        "kind": "textField",
+        "required": true
+      },
+      "radius": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 20.0
+      },
+      "date": {
+        "kind": "dateField",
+        "required": true
+      },
+      "open": {
+        "kind": "timeField",
+        "required": true
+      },
+      "close": {
+        "kind": "timeField",
+        "required": true
+      }
+    },
+    "inventory": {
+      "dish": {
+        "kind": "choice",
+        "required": true
+      },
+      "stock": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 10000.0
+      },
+      "threshold": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 10000.0
+      }
+    },
+    "customizations": {
+      "dish": {
+        "kind": "choice",
+        "required": true
+      },
+      "group": {
+        "kind": "textField",
+        "required": true
+      },
+      "option": {
+        "kind": "textField",
+        "required": true
+      },
+      "price": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 10000.0
+      },
+      "protein": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 500.0
+      },
+      "allergens": {
+        "kind": "noteField",
+        "required": false
+      },
+      "required": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "banking": {
+      "frequency": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Weekly",
+          "Fortnightly",
+          "Monthly"
+        ]
+      },
+      "method": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Business account",
+          "Individual proprietorship account"
+        ]
+      },
+      "verified": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "campaigns": {
+      "title": {
+        "kind": "textField",
+        "required": true
+      },
+      "type": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Coupon",
+          "Sponsored listing",
+          "Loyalty offer"
+        ]
+      },
+      "budget": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 100000.0
+      },
+      "start": {
+        "kind": "dateField",
+        "required": true
+      },
+      "days": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 90.0
+      },
+      "audience": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "All customers",
+          "New customers",
+          "Returning customers"
+        ]
+      }
+    },
+    "staff-access": {
+      "role": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Manager",
+          "Kitchen",
+          "Cashier"
+        ]
+      },
+      "orders": {
+        "kind": "checkField",
+        "required": false
+      },
+      "menu": {
+        "kind": "checkField",
+        "required": false
+      },
+      "finance": {
+        "kind": "checkField",
+        "required": false
+      },
+      "staff": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "alerts": {
+      "orders": {
+        "kind": "checkField",
+        "required": false
+      },
+      "stock": {
+        "kind": "checkField",
+        "required": false
+      },
+      "review": {
+        "kind": "checkField",
+        "required": false
+      },
+      "payout": {
+        "kind": "checkField",
+        "required": false
+      }
+    }
+  },
+  "rider": {
+    "navigation": {
+      "leg": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Restaurant pickup",
+          "Customer drop-off"
+        ]
+      },
+      "mode": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Two-wheeler",
+          "Bicycle",
+          "Walking"
+        ]
+      }
+    },
+    "proof": {
+      "order": {
+        "kind": "choice",
+        "required": true
+      },
+      "proof": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Pickup confirmation",
+          "Photo proof (secure upload pending)",
+          "Recipient signature (secure capture pending)"
+        ]
+      },
+      "packed": {
+        "kind": "checkField",
+        "required": false
+      },
+      "note": {
+        "kind": "noteField",
+        "required": false
+      }
+    },
+    "communication": {
+      "recipient": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Restaurant",
+          "Customer",
+          "Delivery support"
+        ]
+      },
+      "channel": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Masked call",
+          "Chat"
+        ]
+      },
+      "message": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "At pickup",
+          "Unable to locate address",
+          "Waiting for order",
+          "Other"
+        ]
+      }
+    },
+    "cash": {
+      "amount": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 100000.0
+      },
+      "method": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Authorized collection centre",
+          "Verified digital deposit"
+        ]
+      },
+      "reference": {
+        "kind": "noteField",
+        "required": false
+      }
+    },
+    "payout": {
+      "frequency": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Weekly",
+          "Fortnightly"
+        ]
+      },
+      "account": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Savings",
+          "Current"
+        ]
+      },
+      "ready": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "documents": {
+      "document": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Identity document",
+          "Driving licence",
+          "Vehicle registration",
+          "Insurance",
+          "Bank verification",
+          "Profile photo"
+        ]
+      },
+      "ready": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "safety": {
+      "issue": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Unsafe road condition",
+          "Vehicle problem",
+          "Accident or injury",
+          "Threat or harassment"
+        ]
+      },
+      "share": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "alerts": {
+      "requests": {
+        "kind": "checkField",
+        "required": false
+      },
+      "payout": {
+        "kind": "checkField",
+        "required": false
+      },
+      "incentive": {
+        "kind": "checkField",
+        "required": false
+      },
+      "shift": {
+        "kind": "checkField",
+        "required": false
+      }
+    }
+  },
+  "admin": {
+    "dispatch": {
+      "strategy": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Nearest eligible rider",
+          "Round robin",
+          "Manual review"
+        ]
+      },
+      "radius": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 20.0
+      },
+      "timeout": {
+        "kind": "numberField",
+        "required": true,
+        "min": 10.0,
+        "max": 180.0
+      }
+    },
+    "zones": {
+      "city": {
+        "kind": "textField",
+        "required": true
+      },
+      "zone": {
+        "kind": "textField",
+        "required": true
+      },
+      "radius": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 30.0
+      },
+      "minimum": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 10000.0
+      },
+      "open": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "pricing": {
+      "rule": {
+        "kind": "textField",
+        "required": true
+      },
+      "scope": {
+        "kind": "choice",
+        "required": true
+      },
+      "extra": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 500.0
+      },
+      "from": {
+        "kind": "timeField",
+        "required": true
+      },
+      "to": {
+        "kind": "timeField",
+        "required": true
+      },
+      "disclose": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "refunds": {
+      "order": {
+        "kind": "choice",
+        "required": true
+      },
+      "reason": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Order cancelled",
+          "Duplicate charge",
+          "Missing item",
+          "Incorrect amount",
+          "Service issue"
+        ]
+      },
+      "amount": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.01,
+        "max": 100000.0
+      },
+      "notes": {
+        "kind": "noteField",
+        "required": false
+      },
+      "checked": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "settlements": {
+      "type": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Restaurants",
+          "Riders"
+        ]
+      },
+      "cutoff": {
+        "kind": "dateField",
+        "required": true
+      },
+      "cycle": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Weekly",
+          "Ad hoc",
+          "Monthly"
+        ]
+      },
+      "reconciled": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "campaigns": {
+      "name": {
+        "kind": "textField",
+        "required": true
+      },
+      "code": {
+        "kind": "textField",
+        "required": true
+      },
+      "type": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Percentage",
+          "Fixed rupee amount",
+          "Free delivery"
+        ]
+      },
+      "value": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 10000.0
+      },
+      "minimum": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 100000.0
+      },
+      "limit": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 1000000.0
+      },
+      "start": {
+        "kind": "dateField",
+        "required": true
+      },
+      "end": {
+        "kind": "dateField",
+        "required": true
+      },
+      "audience": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "All",
+          "New customers",
+          "Returning customers"
+        ]
+      }
+    },
+    "content": {
+      "title": {
+        "kind": "textField",
+        "required": true
+      },
+      "placement": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Homepage banner",
+          "Suggested food",
+          "Meals under ₹199",
+          "High-protein collection",
+          "Category tile"
+        ]
+      },
+      "zone": {
+        "kind": "choice",
+        "required": true
+      },
+      "sort": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Distance",
+          "Price",
+          "Popularity",
+          "Manual"
+        ]
+      },
+      "start": {
+        "kind": "dateField",
+        "required": true
+      },
+      "visible": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "notifications": {
+      "audience": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Customers",
+          "Restaurant partners",
+          "Riders",
+          "All users"
+        ]
+      },
+      "channel": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "In-app",
+          "Push",
+          "Email",
+          "SMS"
+        ]
+      },
+      "heading": {
+        "kind": "textField",
+        "required": true
+      },
+      "body": {
+        "kind": "noteField",
+        "required": false
+      },
+      "date": {
+        "kind": "dateField",
+        "required": true
+      },
+      "time": {
+        "kind": "timeField",
+        "required": true
+      }
+    },
+    "loyalty": {
+      "name": {
+        "kind": "textField",
+        "required": true
+      },
+      "price": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 10000.0
+      },
+      "days": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 730.0
+      },
+      "reward": {
+        "kind": "numberField",
+        "required": true,
+        "min": 0.0,
+        "max": 100000.0
+      },
+      "benefit": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Delivery discount",
+          "Exclusive offers",
+          "Reward multiplier"
+        ]
+      }
+    },
+    "recommendations": {
+      "collection": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Suggested food",
+          "Meals under ₹199",
+          "Protein-based meals",
+          "Trending restaurants"
+        ]
+      },
+      "zone": {
+        "kind": "choice",
+        "required": true
+      },
+      "sort": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Distance",
+          "Price",
+          "Popularity",
+          "Customer preferences"
+        ]
+      },
+      "available": {
+        "kind": "checkField",
+        "required": false
+      },
+      "verified": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "risk": {
+      "signal": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Repeated cancellations",
+          "Unusual coupon use",
+          "Payment mismatch",
+          "Account abuse report"
+        ]
+      },
+      "threshold": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 100.0
+      },
+      "action": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Flag for manual review",
+          "Request additional information"
+        ]
+      }
+    },
+    "roles": {
+      "role": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Operations",
+          "Finance",
+          "Support",
+          "Super admin"
+        ]
+      },
+      "orders": {
+        "kind": "checkField",
+        "required": false
+      },
+      "users": {
+        "kind": "checkField",
+        "required": false
+      },
+      "finance": {
+        "kind": "checkField",
+        "required": false
+      },
+      "content": {
+        "kind": "checkField",
+        "required": false
+      },
+      "settings": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "forecast": {
+      "zone": {
+        "kind": "choice",
+        "required": true
+      },
+      "period": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Next day",
+          "Next 7 days",
+          "Next 30 days"
+        ]
+      },
+      "weather": {
+        "kind": "checkField",
+        "required": false
+      },
+      "events": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "support-automation": {
+      "type": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Order issue",
+          "Payment or refund",
+          "Safety",
+          "Account",
+          "Restaurant onboarding"
+        ]
+      },
+      "route": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Operations",
+          "Finance",
+          "Customer support",
+          "Manual escalation"
+        ]
+      },
+      "sla": {
+        "kind": "numberField",
+        "required": true,
+        "min": 1.0,
+        "max": 1440.0
+      },
+      "human": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "languages": {
+      "language": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "English",
+          "Telugu",
+          "Hindi",
+          "Tamil",
+          "Kannada"
+        ]
+      },
+      "scope": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Customer",
+          "Restaurant partner",
+          "Rider",
+          "Admin"
+        ]
+      },
+      "review": {
+        "kind": "checkField",
+        "required": false
+      }
+    },
+    "integrations": {
+      "provider": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Maps and routes",
+          "Payments",
+          "OTP and SMS",
+          "Push notifications",
+          "Private storage",
+          "Masked calling",
+          "Email"
+        ]
+      },
+      "env": {
+        "kind": "choice",
+        "required": true,
+        "options": [
+          "Test",
+          "Production"
+        ]
+      },
+      "ready": {
+        "kind": "checkField",
+        "required": false
+      }
+    }
+  }
+}

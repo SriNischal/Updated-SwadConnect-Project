@@ -10,6 +10,7 @@ export interface Restaurant {
   status: RestaurantStatus;
   comm: number;
   fssai: boolean;
+  licenseNumber?:string;
   rating: string;
 }
 
@@ -97,4 +98,5 @@ export interface AdminData {
   admins: AdminUser[];
   log: LogEntry[];
   paid: Record<string, boolean>;
+  settlementRows?:{key:string;name:string;type:'Restaurant'|'Rider';gross:number;commission:number;gst:number;net:number;count:number}[];
 }

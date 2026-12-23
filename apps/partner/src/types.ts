@@ -11,6 +11,8 @@ export interface PartnerOrder {
   eta: number; // promised prep minutes
   prep?: number; // actual prep minutes
   note: string;
+  settlement?:{gross:number;commission:number;gst:number;net:number};
+  paid?:boolean;
   why?: string; // rejection reason
 }
 
@@ -29,6 +31,10 @@ export interface Dish {
   to?: string;
   variants?: string; // "Half, 150" per line
   addons?: string; // "Extra raita, 20" per line
+  protein?:number;
+  kcal?:number;
+  stock?: number | null;
+  lowStock?: boolean;
   until?: string; // sold-out note
 }
 
@@ -67,6 +73,8 @@ export interface Ticket {
   id: number;
   s: string;
   m: string;
+  status?:string;
+  reply?:string;
   at: number;
 }
 
@@ -91,6 +99,8 @@ export interface RestaurantProfile {
   min: number;
   banner: string;
   veg: boolean;
+  coordinates?:{lat:number;lng:number}|null;
+  fssaiNumber?:string;
 }
 
 export interface PartnerData {

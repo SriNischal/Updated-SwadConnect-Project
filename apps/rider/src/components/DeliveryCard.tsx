@@ -1,3 +1,4 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useId, useState } from 'react';
 import { Badge, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
@@ -18,8 +19,9 @@ export function DeliveryCard({ o }: { o: Delivery }) {
   const stage=FLOW.indexOf(o.st);
   const blocked=o.st==='req'&&!!activeDelivery(s);
 
-  const confirm=()=>{
+  const confirm=async()=>{
     if(!/^\d{4}$/.test(code)){setCodeError('Enter the four-digit customer code.');return;}
+    if(CONNECTED){try{await connected.command('deliver',[o.id,code]);toast('Delivery confirmed');}catch(e){setCodeError(e instanceof Error?e.message:'Delivery failed');}return;}
     const result=s.deliver(o.id,code);
     if(useRider.getState().orders.find(x=>x.id===o.id)?.st==='done') toast(result);
     else setCodeError(result);
@@ -27,9 +29,9 @@ export function DeliveryCard({ o }: { o: Delivery }) {
 
   const actions={
     req: <><button className="btn go" disabled={blocked} onClick={()=>toast(s.accept(o.id))}><RiderIcon name="check"/> Accept</button><button className="btn bad" onClick={()=>toast(s.reject(o.id))}>Reject</button></>,
-    toRest: <><a className="btn alt" target="_blank" rel="noopener noreferrer" href={mapsLink(`${o.rest}, ${o.ra}, Vijayawada`)} aria-label="Navigate to restaurant"><RiderIcon name="navigate"/> Navigate</a><button className="btn" onClick={()=>toast(s.step(o.id,'atRest'))}>Reached restaurant</button></>,
+    toRest: <><a className="btn alt" target="_blank" rel="noopener noreferrer" href={mapsLink(`${o.rest}, ${o.ra}`)} aria-label="Navigate to restaurant"><RiderIcon name="navigate"/> Navigate</a><button className="btn" onClick={()=>toast(s.step(o.id,'atRest'))}>Reached restaurant</button></>,
     atRest: <button className="btn" onClick={()=>toast(s.step(o.id,'picked'))}><RiderIcon name="check"/> Picked up order</button>,
-    picked: <><a className="btn alt" target="_blank" rel="noopener noreferrer" href={mapsLink(`${o.ca}, Vijayawada`)} aria-label="Navigate to customer"><RiderIcon name="navigate"/> Navigate</a><button className="btn" onClick={()=>toast(s.step(o.id,'atCust'))}>Reached customer</button></>,
+    picked: <><a className="btn alt" target="_blank" rel="noopener noreferrer" href={mapsLink(`${o.ca}`)} aria-label="Navigate to customer"><RiderIcon name="navigate"/> Navigate</a><button className="btn" onClick={()=>toast(s.step(o.id,'atCust'))}>Reached customer</button></>,
     atCust: <form className="handover-form" onSubmit={e=>{e.preventDefault();confirm();}}>
       <label htmlFor={`${id}-code`} className="lab">Customer code</label>
       <input id={`${id}-code`} inputMode="numeric" maxLength={4} autoComplete="off" placeholder="4-digit code" value={code}
@@ -37,7 +39,7 @@ export function DeliveryCard({ o }: { o: Delivery }) {
         onChange={e=>{setCode(e.target.value.replace(/\D/g,''));setCodeError('');}}/>
       {codeError&&<p id={`${id}-error`} className="rider-field-error" role="alert">{codeError}</p>}
       <button className="btn go" type="submit"><RiderIcon name="check"/> Confirm delivery</button>
-      <p className="rider-demo-code m">Demo customer code: <strong>{o.otp}</strong></p>
+      {!CONNECTED&&<p className="rider-demo-code m">Demo customer code: <strong>{o.otp}</strong></p>}
     </form>,
     done: null,rejected: null,
   }[o.st];

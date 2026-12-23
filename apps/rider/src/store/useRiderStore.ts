@@ -1,5 +1,7 @@
+import { connected, CONNECTED } from '../services/connected';
+import type { ServerState } from '@swad/shared';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { DAY, MINUTE, inr, pick, riderPay } from '@swad/shared';
 import { ACTIVE, CUSTOMERS, DEFAULT_DATA, RESTAURANTS, STATUS_LABEL, ZONES } from '../data/constants';
@@ -153,6 +155,28 @@ export const useRider = create<RiderState>()(
       saveProfile: (p) => set((d) => void (d.p = p)),
       addTicket: (subject, message) => set((d) => void d.tickets.push({ id: Date.now(), s: subject, m: message })),
     })),
-    { name: 'swad_rider_v2', version: 1 },
+    { name: 'swad_rider_v2', version: 1, ...(CONNECTED ? {storage:createJSONStorage(()=>({getItem:()=>null,setItem:()=>{},removeItem:()=>{}}))} : {}) },
   ),
 );
+
+export function applyConnectedState(snapshot:ServerState, initial:boolean) {
+  useRider.setState(snapshot as Partial<RiderData>);
+}
+export function resetConnectedState(){useRider.setState({signedOut:true});}
+if(CONNECTED){
+  useRider.setState({
+    signOut:()=>{void connected.signOut();},
+    signIn:()=>{},
+    setShift:(...args:Parameters<Actions['setShift']>)=>connected.send('setShift',...args),
+    uploadDoc:(...args:Parameters<Actions['uploadDoc']>)=>connected.send('uploadDoc',...args),
+    saveProfile:(...args:Parameters<Actions['saveProfile']>)=>connected.send('saveProfile',...args),
+    addTicket:(...args:Parameters<Actions['addTicket']>)=>connected.send('addTicket',...args),
+    toggleOnline:(...args:Parameters<Actions['toggleOnline']>)=>connected.submit('toggleOnline',...args),
+    accept:(...args:Parameters<Actions['accept']>)=>connected.submit('accept',...args),
+    reject:(...args:Parameters<Actions['reject']>)=>connected.submit('reject',...args),
+    step:(...args:Parameters<Actions['step']>)=>connected.submit('step',...args),
+    deposit:(...args:Parameters<Actions['deposit']>)=>connected.submit('deposit',...args),
+    deliver:(id,code)=>connected.submit('deliver',id,code),
+    verifyAll:()=>{},createTestRequest:()=> 'Live orders are received from SwadConnect',
+  });
+}

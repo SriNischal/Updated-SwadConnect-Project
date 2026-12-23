@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { CONNECTED } from '../services/connected';
 import { Badge, Empty, useToast } from '@swad/ui';
 import { inr, sum } from '@swad/shared';
 import { useAdmin } from '../store/useAdminStore';
@@ -39,7 +41,8 @@ export default function Payouts() {
       return { key: `d${r.id}`, name: r.n, type: 'Rider', gross: net, commission: 0, gst: 0, net, count: O.length };
     });
 
-  const rows = [...restRows, ...riderRows].filter((x) => x.count);
+  const rows = CONNECTED?(s.settlementRows??[]):[...restRows, ...riderRows].filter((x) => x.count);
+  const restaurantRecords=CONNECTED?rows.filter(x=>x.type==='Restaurant'):restRows;
   const due = sum(
     rows.filter((x) => !s.paid[x.key]),
     (x) => x.net,
@@ -48,10 +51,11 @@ export default function Payouts() {
   return (
     <>
       <PageHeader title="Payouts" description="Review settlement amounts and mark completed payments."/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/payments">Payment monitoring</Link><Link className="btn alt sm" to="/tools/settlements">Payout batches</Link></div>
       <section className="admin-metrics payout-metrics" aria-label="Payout summary">
-        <Metric label="Due this week" value={inr(due)} hint="Restaurants and riders" icon="payouts" tone="accent"/>
-        <Metric label="Commission" value={inr(sum(restRows, (x) => x.commission))} icon="percent"/>
-        <Metric label="GST on commission" value={inr(sum(restRows, (x) => x.gst))} hint={`At ${s.set.gst}%`} icon="money"/>
+        <Metric label="Outstanding settlements" value={inr(due)} hint="Restaurants and riders" icon="payouts" tone="accent"/>
+        <Metric label="Commission" value={inr(sum(restaurantRecords, (x) => x.commission))} icon="percent"/>
+        <Metric label="GST on commission" value={inr(sum(restaurantRecords, (x) => x.gst))} hint={`At ${s.set.gst}%`} icon="money"/>
       </section>
       <section className="card admin-list-panel">
         <div className="admin-section-heading"><div><h2>Settlement records</h2><p className="m">{rows.filter(x=>!s.paid[x.key]).length} unpaid · {rows.filter(x=>s.paid[x.key]).length} paid</p></div></div>
@@ -73,15 +77,15 @@ export default function Payouts() {
                 {s.paid[x.key] ? (
                   <Badge tone="ok">Paid</Badge>
                 ) : (
-                  <button className="btn sm" onClick={() => (s.markPaid(x.key, x.name), toast('Marked paid'))}>
-                    Mark paid
+                  <button className="btn sm" onClick={() => {if(CONNECTED){const ref=window.prompt("Enter external payment reference after confirming funds were transferred. This does not move money.");if(ref?.trim())s.markPaid(x.key,ref.trim());}else{s.markPaid(x.key,x.name);toast('Marked paid');}}}>
+                    {CONNECTED?"Record external payment":"Mark paid"}
                   </button>
                 )}
               </td>
             </tr>
           ))}
         </Table>:<Empty>No settlements available.</Empty>}
-        <p className="m admin-footnote">Rider figures use the sample rate card in Settings.</p>
+        <p className="m admin-footnote">{CONNECTED?"Amounts use the stored order terms. Record external transfers only after payment; this screen does not transfer funds.":"Rider figures use the sample rate card in Settings."}</p>
       </section>
     </>
   );

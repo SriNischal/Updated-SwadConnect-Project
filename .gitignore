@@ -24,3 +24,10 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Connected database, runtime key, backups and local credentials
+backend/data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.handover.key

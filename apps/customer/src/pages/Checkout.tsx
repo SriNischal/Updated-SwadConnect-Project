@@ -1,6 +1,10 @@
-import { useRef, useState } from 'react';
+import { CONNECTED, connected } from '../services/connected';
+import { payOnline } from '../services/payment.service';
+import { useIntegrationStatus } from '@swad/ui';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Empty, Modal, useToast, useMeasuredHeight } from '@swad/ui';
+import type { Bill, CartLine } from '../types';
 import { inr } from '@swad/shared';
 import { restaurantById } from '../data/catalog';
 import { isRestaurantServiceable } from '../lib/nearby';
@@ -12,6 +16,8 @@ import { useT } from '../lib/i18n';
 import { Icon } from '../components/Icon';
 import { Img, VegMark } from '../components/Bits';
 import { LocationModal } from '../components/LocationModal';
+import { PageHeading, SectionHeading, CustomerEmpty } from '../components/CustomerUI';
+import { DishOrderControl } from '../components/DishOrderControl';
 
 function slots() {
   const out: string[] = [];
@@ -31,7 +37,7 @@ function slots() {
 function CheckoutAction({total,label,onPlace,disabled}:{total:number;label:string;onPlace:()=>void;disabled:boolean}){
   const ref=useRef<HTMLDivElement>(null);
   useMeasuredHeight(ref,'--checkout-space');
-  return <div className="checkout-confirm" ref={ref}><div className="checkout-confirm-total"><small>Total</small><b>{inr(total)}</b><a href="#bill-details">View bill</a></div><button className="btn lg" onClick={onPlace} disabled={disabled}><span>{label}</span><span className="confirm-price">{inr(total)}</span></button></div>;
+  return <div className="checkout-confirm" ref={ref}><div className="checkout-confirm-total"><small>Total</small><b>{inr(total)}</b><a href="#bill-details">View bill</a></div><button className="btn go lg" onClick={onPlace} disabled={disabled}><span>{label}</span><span className="confirm-price">{inr(total)}</span></button></div>;
 }
 
 export default function Checkout() {
@@ -41,9 +47,10 @@ export default function Checkout() {
   const toast = useToast();
   const [instructions, setInstructions] = useState<string[]>([]);
   const [note, setNote] = useState('');
-  const [mode, setMode] = useState<'now' | 'schedule'>(location.hash === '#schedule' ? 'schedule' : 'now');
+  const [mode, setMode] = useState<'now' | 'schedule'>(!CONNECTED&&location.hash === '#schedule' ? 'schedule' : 'now');
   const [slot, setSlot] = useState(slots()[0]);
-  const [payment, setPayment] = useState('upi-gpay');
+  const [payment, setPayment] = useState(CONNECTED?'cod':'upi-gpay');
+  const integrations=useIntegrationStatus(connected);
   const [code, setCode] = useState('');
   const [couponsOpen, setCouponsOpen] = useState(false);
   const [addrOpen, setAddrOpen] = useState(false);
@@ -52,26 +59,38 @@ export default function Checkout() {
   const [placeError,setPlaceError]=useState('');
 
   const r = restaurantById(s.cart.restaurantId ?? '');
-  const bill = computeBill(s);
+  const [quoted,setQuoted]=useState<{bill:Bill;lines:CartLine[];key:string}|null>(null);
+  const [quoteError,setQuoteError]=useState('');
+  const [quoteVersion,setQuoteVersion]=useState(0);
+  const [placing,setPlacing]=useState(false);
+  const nonce=useRef<{key:string;id:string}|null>(null);
+  const requestBody=JSON.stringify({restaurant_id:s.cart.restaurantId,address_id:s.addressId,lines:s.cart.lines,coupon:s.coupon,tip:s.tip,donate:CONNECTED?false:s.donate});
+  const quoteKey=requestBody+':'+quoteVersion;
+  useEffect(()=>{
+    if(!CONNECTED||!s.cart.lines.length||!s.addressId)return;
+    let cancelled=false;
+    setQuoteError('');
+    const timer=window.setTimeout(()=>{connected.request<{bill:Bill;lines:CartLine[]}>('/customer/cart/quote',JSON.parse(requestBody))
+      .then(q=>{if(!cancelled){setQuoted({...q,key:quoteKey});setQuoteError('');}})
+      .catch(e=>{if(!cancelled){setQuoted(null);setQuoteError(e instanceof Error?e.message:'Could not quote your order');}});},150);
+    return ()=>{cancelled=true;clearTimeout(timer);};
+  },[quoteKey,requestBody,s.addressId,s.cart.lines.length]);
+  const validQuote=quoted?.key===quoteKey;
+  const bill=CONNECTED&&validQuote?quoted!.bill:computeBill(s);
+  const coupons=COUPONS.filter(c=>!CONNECTED||c.code!=='UPI25');
   const addr = s.addresses.find((a) => a.id === s.addressId);
   const items = itemTotal(s);
   const serviceable=!!(r&&addr&&isRestaurantServiceable(addr,r.id));
 
   if (!r || !s.cart.lines.length)
     return (
-      <Empty style={{ marginTop: '2.5rem', padding: '3.75rem' }}>
-        <Icon name="bag" size={40} />
-        <h2 style={{ fontFamily: 'var(--serif)', fontSize: '1.75rem', color: 'var(--ink)' }}>Your cart is empty</h2>
-        <p>Add dishes from a kitchen to see your bill here.</p>
-        <Link className="btn" to="/">
-          Browse kitchens
-        </Link>
-      </Empty>
+      <CustomerEmpty icon="bag" title={s.cart.lines.length?"Restaurant currently unavailable":"Your cart is empty"} description={s.cart.lines.length?"The kitchen is not accepting orders right now. You may clear your cart or choose another restaurant.":"Find something delicious from a restaurant near you."} action={<><Link className="btn" to="/">Browse restaurants</Link>{s.cart.lines.length>0&&<button className="btn alt" onClick={s.clearCart}>Clear cart</button>}</>}/>
     );
 
   const apply = (c: string) => {
     const code = c.trim().toUpperCase();
-    const coupon = COUPONS.find((x) => x.code === code);
+    const coupon = coupons.find((x) => x.code === code);
+    if (!coupon && CONNECTED && /^[A-Z0-9_-]{3,30}$/.test(code)){s.applyCoupon(code);setCouponsOpen(false);setCouponError('');return;}
     if (!coupon) return setCouponError('That code is not valid.');
     if (coupon.firstOrderOnly && !isFirstOrder(s)) return setCouponError(`${code} is for your first order only.`);
     if (items < coupon.min) return setCouponError(`Add ${inr(coupon.min - items)} more to use ${code}.`);
@@ -81,14 +100,30 @@ export default function Checkout() {
     toast(`${code} applied. You save ${inr(couponDiscount(s, code))}`);
   };
 
-  const place = () => {
+  const place = async () => {
+    if(placing||CONNECTED&&!validQuote)return;
     if (!addr) return toast('Add a delivery address for this location');
     if (!serviceable) return toast('This restaurant cannot deliver to the selected address. Change location.');
     if (payment === 'wallet' && s.wallet < bill.total) {setPlaceError('Not enough Swad Money. Pick another method or add money.');document.getElementById('bill-details')?.scrollIntoView({block:'start'});return;}
-    // TODO(api): POST /customer/orders, then redirect to the payment gateway for UPI and cards.
     let id:number;
-    try { id=s.placeOrder({ payment, instructions, note: note.trim(), scheduledFor: mode === 'schedule' ? slot : undefined }); }
-    catch(error){return setPlaceError(error instanceof Error?error.message:'Unable to place order');}
+    setPlacing(true);
+    const orderKey=requestBody+JSON.stringify({payment,instructions,note,mode,slot:mode==='schedule'?slot:undefined});
+    if(CONNECTED&&nonce.current?.key!==orderKey){
+      try{const saved=JSON.parse(sessionStorage.getItem('swad_checkout_retry')||'null');if(saved?.key===orderKey&&typeof saved.id==='string')nonce.current=saved;}catch{}
+    }
+    if(nonce.current?.key!==orderKey)nonce.current={key:orderKey,id:globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random()};
+    if(CONNECTED)try{sessionStorage.setItem('swad_checkout_retry',JSON.stringify(nonce.current));}catch{}
+    try {
+      if(CONNECTED&&payment==='online'){
+        id=await payOnline({...JSON.parse(requestBody),payment:'online',instructions,note:note.trim(),expected_total:bill.total,idempotency:nonce.current.id});
+        await connected.refresh(true);
+        const latest=useCustomer.getState();
+        if(JSON.stringify(latest.cart.lines)===JSON.stringify(s.cart.lines)&&latest.cart.restaurantId===s.cart.restaurantId){latest.clearCart();latest.applyCoupon(null);latest.setTip(0);}
+      }else id=await s.placeOrder({payment,instructions,note:note.trim(),scheduledFor:mode==='schedule'?slot:undefined,expectedTotal:bill.total,idempotency:nonce.current.id});
+    }
+    catch(error){setPlaceError(error instanceof Error?error.message:'Unable to place order');if(CONNECTED)setQuoteVersion(v=>v+1);return;}
+    finally{setPlacing(false);}
+    if(CONNECTED)sessionStorage.removeItem('swad_checkout_retry');
     toast(mode === 'schedule' ? 'Order scheduled' : 'Order placed');
     nav(`/orders/${id}`);
   };
@@ -98,19 +133,50 @@ export default function Checkout() {
 
   return (
     <div className="checkout-page">
-      <Link className="back-link" to={`/r/${r.id}`}><Icon name="arrowL"/> Back to menu</Link>
-      <h1 className="page-title">Checkout</h1>
-      <p className="m page-subtitle">{r.name} · Review your delivery and payment</p>
-      {!serviceable&&<div className="banner"><b>{addr?'The selected address is outside the demo delivery area or needs a mapped location.':'Save or select a complete delivery address before placing your order.'}</b><br/><button className="link" onClick={()=>setAddrOpen(true)}>Change delivery address</button></div>}
+      <PageHeading title="Checkout" subtitle="Review your items, delivery and payment." back={{to:'/r/'+r.id,label:'Back to menu'}}/>
+
+      {!serviceable&&<div className="banner"><b>{addr?'The selected address is outside the delivery area or needs a mapped location.':'Save or select a complete delivery address before placing your order.'}</b><br/><button className="link" onClick={()=>setAddrOpen(true)}>Change delivery address</button></div>}
       <div className="co">
         <div>
-          <section className="card">
-            <div className="head">
-              <h2>Deliver to</h2>
-              <button className="link" onClick={() => setAddrOpen(true)}>
-                Change
-              </button>
+          <section className="card checkout-items">
+            <div className="checkout-restaurant-head">
+              <div className="checkout-restaurant-info">
+                <Img src={r.img} alt={r.name} style={{ width: '3.25rem', height: '3.25rem', borderRadius: '0.875rem', objectFit: 'cover' }} />
+                <div>
+                  <h2>{r.name}</h2>
+                  <div className="m">{r.area} · {s.cart.lines.reduce((n,l)=>n+l.qty,0)} items</div>
+                </div>
+              </div>
+              <Link className="link" to={`/r/${r.id}`}>
+                Add more
+              </Link>
             </div>
+            {(CONNECTED&&validQuote?quoted!.lines:s.cart.lines).map((l) => (
+              <div key={l.key} className="checkout-line">
+                <div className="checkout-item-thumb"><Img src={r.menu.find(d=>d.id===l.dishId)?.img} alt=""/></div>
+                <div className="line-name"><VegMark diet={l.diet}/> 
+                  <b>{l.name}</b>
+                  {l.options.length > 0 && <div className="m">{l.options.join(', ')}</div>}
+                </div>
+                <span className="stepper">
+                  <button aria-label={`Remove one ${l.name}`} onClick={() => s.changeQty(l.key, -1)}>
+                    −
+                  </button>
+                  {l.qty}
+                  <button aria-label={`Add one ${l.name}`} onClick={() => s.changeQty(l.key, 1)}>
+                    +
+                  </button>
+                </span>
+                <b className="line-total">{inr(l.unit * l.qty)}</b>
+              </div>
+            ))}
+            <label className="lab" htmlFor="kitchen-note">Cooking note (optional)</label>
+            <textarea id="kitchen-note" rows={2} aria-label="Note for the kitchen" placeholder="Note for the kitchen, e.g. less spicy, allergies" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginTop: '0.625rem' }} />
+            {suggestions.length>0&&<details className="meal-complements"><summary>Complete your meal <span className="m">({suggestions.length} picks)</span></summary><div className="meal-extras">{suggestions.map(d=><div key={d.id} className="meal-extra"><Img src={d.img} alt=""/><div><b>{d.name}</b><div className="m">{inr(d.price)}</div></div><DishOrderControl dish={d} r={r}/></div>)}</div></details>}
+          </section>
+
+          <section className="card">
+            <SectionHeading title="Deliver to" icon="pin" actions={<button className="link" onClick={()=>setAddrOpen(true)}>Change</button>}/>
             {addr ? (
               <div className="opt on" style={{ marginTop: '0.75rem', cursor: 'default' }}>
                 <Icon name={addr.label === 'Work' ? 'briefcase' : 'home'} />
@@ -139,15 +205,16 @@ export default function Checkout() {
           </section>
 
           <section className="card" id="schedule">
-            <h2>Delivery time</h2>
+            <SectionHeading title="Delivery time" icon="clock"/>
             <div className="seg" style={{ marginTop: '0.625rem' }}>
               <button className={`chip${mode === 'now' ? ' on' : ''}`} aria-pressed={mode==='now'} onClick={() => setMode('now')}>
                 <Icon name="bike" /> Now · {r.eta}–{r.eta + 10} min
               </button>
-              <button className={`chip${mode === 'schedule' ? ' on' : ''}`} aria-pressed={mode==='schedule'} onClick={() => setMode('schedule')}>
+              {!CONNECTED&&<button className={`chip${mode === 'schedule' ? ' on' : ''}`} aria-pressed={mode==='schedule'} onClick={() => setMode('schedule')}>
                 <Icon name="calendar" /> Schedule
-              </button>
+              </button>}
             </div>
+            {CONNECTED&&<p className="m"><Link to="/account/services/schedule">Schedule delivery</Link> · <Link to="/account/services/group">Group ordering</Link> (previews)</p>}
             {mode === 'schedule' && (
               <select aria-label="Delivery slot" value={slot} onChange={(e) => setSlot(e.target.value)} style={{ marginTop: '0.75rem' }}>
                 {slots().map((x) => (
@@ -158,57 +225,7 @@ export default function Checkout() {
           </section>
 
           <section className="card">
-            <div className="head">
-              <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                <Img src={r.img} alt={r.name} style={{ width: '3.25rem', height: '3.25rem', borderRadius: '0.875rem', objectFit: 'cover' }} />
-                <div>
-                  <h2>{r.name}</h2>
-                  <div className="m">{r.area}</div>
-                </div>
-              </div>
-              <Link className="link" to={`/r/${r.id}`}>
-                Add more
-              </Link>
-            </div>
-            {s.cart.lines.map((l) => (
-              <div key={l.key} className="checkout-line">
-                <VegMark diet={l.diet} />
-                <div className="line-name">
-                  <b>{l.name}</b>
-                  {l.options.length > 0 && <div className="m">{l.options.join(', ')}</div>}
-                </div>
-                <span className="stepper" style={{ boxShadow: 'none', minWidth: 'min(100%, 6rem)' }}>
-                  <button aria-label={`Remove one ${l.name}`} onClick={() => s.changeQty(l.key, -1)}>
-                    −
-                  </button>
-                  {l.qty}
-                  <button aria-label={`Add one ${l.name}`} onClick={() => s.changeQty(l.key, 1)}>
-                    +
-                  </button>
-                </span>
-                <b className="line-total">{inr(l.unit * l.qty)}</b>
-              </div>
-            ))}
-            <label className="lab" htmlFor="kitchen-note">Cooking note (optional)</label>
-            <textarea id="kitchen-note" rows={2} aria-label="Note for the kitchen" placeholder="Note for the kitchen, e.g. less spicy, allergies" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginTop: '0.625rem' }} />
-            {suggestions.length > 0 && (
-              <>
-                <div className="lab" style={{ margin: '1rem 0 0.5rem' }}>
-                  Complete your meal
-                </div>
-                <div className="seg">
-                  {suggestions.map((d) => (
-                    <button key={d.id} className="chip" onClick={() => (s.addToCart(r.id, d), toast(`${d.name} added`))}>
-                      <VegMark diet={d.diet} /> {d.name} · {inr(d.price)} <Icon name="plus" size={14} />
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-
-          <section className="card">
-            <h2>Tip your delivery partner</h2>
+            <SectionHeading title="Tip your delivery partner" icon="bike"/>
             <p className="m" style={{ marginTop: '0.25rem' }}>
               100% of the tip goes to them. You can also tip after delivery.
             </p>
@@ -222,31 +239,11 @@ export default function Checkout() {
             </div>
           </section>
 
-          <section className="card">
-            <h2>Pay with</h2>
-            {(['UPI', 'Cards', 'Wallet', 'Pay on delivery'] as const).map((g) => (
-              <div key={g}>
-                <div className="lab" style={{ margin: '0.875rem 0 0.5rem' }}>
-                  {g}
-                </div>
-                {PAYMENT_METHODS.filter((p) => p.group === g).map((p) => (
-                  <label key={p.id} className={`opt${payment === p.id ? ' on' : ''}`}>
-                    <input type="radio" name="pay" checked={payment === p.id} onChange={() => {setPayment(p.id);setPlaceError('');}} style={{ width: 'auto' }} />
-                    <span className="g">
-                      {p.label}
-                      {p.id === 'wallet' && <span className="m"> · balance {inr(s.wallet)}</span>}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            ))}
-            <p className="m">Payment methods are simulated. No bank or UPI app opens and no real payment is charged.</p>
-          </section>
         </div>
 
         <aside className="checkout-summary">
           <section className="card">
-            <h2>Offers</h2>
+            <SectionHeading title="Offers" icon="ticket"/>
             {s.coupon ? (
               <div className="opt on" style={{ cursor: 'default' }}>
                 <Icon name="ticket" style={{ color: 'var(--acc)' }} />
@@ -263,12 +260,12 @@ export default function Checkout() {
                 <Icon name="ticket" style={{ color: 'var(--acc)' }} />
                 <span className="g">
                   <b>Apply a coupon</b>
-                  <div className="m">{COUPONS.length} offers available</div>
+                  <div className="m">{coupons.length} offers available</div>
                 </span>
                 <Icon name="chevronR" />
               </button>
             )}
-            {!s.member && (
+            {!CONNECTED&&!s.member && (
               <Link to="/account#one" className="opt" style={{ textDecoration: 'none' }}>
                 <Icon name="crown" style={{ color: 'var(--acc)' }} />
                 <span className="g">
@@ -279,8 +276,30 @@ export default function Checkout() {
             )}
           </section>
 
+          <section className="card payment-card">
+            <SectionHeading title="Pay with" icon="wallet"/>
+            {CONNECTED&&<label className={`opt${payment==='online'?' on':''}`}><input type="radio" name="pay" checked={payment==='online'} disabled={!integrations?.payments||placing} style={{width:'auto'}} onChange={()=>{setPayment('online');setPlaceError('');}}/><span className="g"><b>Online payment</b><span className="m" style={{display:'block'}}>{integrations?.payments?'Pay securely through Razorpay · UPI, card or supported methods':'Configure Razorpay to enable online checkout'}</span></span></label>}
+            {(CONNECTED?['Pay on delivery']:['UPI', 'Cards', 'Wallet', 'Pay on delivery']).map((g) => (
+              <fieldset className="payment-group" key={g}>
+                <legend className="lab">
+                  {g}
+                </legend>
+                {PAYMENT_METHODS.filter((p) => p.group === g).map((p) => (
+                  <label key={p.id} className={`opt${payment === p.id ? ' on' : ''}`}>
+                    <input type="radio" name="pay" checked={payment === p.id} onChange={() => {setPayment(p.id);setPlaceError('');}} style={{ width: 'auto' }} />
+                    <span className="g">
+                      {p.label}
+                      {p.id === 'wallet' && <span className="m"> · balance {inr(s.wallet)}</span>}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+            {CONNECTED&&<Link className="btn alt sm" to="/account/services/payments">Payment history and status</Link>}
+            <p className="demo-payment-note"><Icon name="shield"/> {CONNECTED?(integrations?.payments?'Online payments are verified by the server. Use payment history if checkout closes before confirmation.':'Pay on delivery is available; online payment requires provider configuration.'):'Payment methods are simulated. No bank or UPI app opens and no real payment is charged.'}</p>
+          </section>
           <section className="card" id="bill-details">
-            <h2>Bill details</h2>
+            <SectionHeading title="Bill details" icon="wallet" description={CONNECTED&&!validQuote?"Estimate — waiting for server confirmation":undefined}/>
             {!bill.deliveryWaived && toFree > 0 && (
               <div className="vegbar" style={{ borderColor: 'var(--acc)', background: 'color-mix(in srgb, var(--acc) 10%, var(--panel))' }}>
                 Add {inr(toFree)} more for free delivery
@@ -317,7 +336,7 @@ export default function Checkout() {
             </div>
             {bill.discount > 0 && (
               <div className="billrow free">
-                <span>Coupon discount</span>
+                <span>Offer discount</span>
                 <span>− {inr(bill.discount)}</span>
               </div>
             )}
@@ -327,21 +346,22 @@ export default function Checkout() {
                 <span>{inr(bill.tip)}</span>
               </div>
             )}
-            <label className="billrow donation-choice">
+            {!CONNECTED&&<label className="billrow donation-choice">
               <span className="choice-inline">
                 <input type="checkbox" checked={s.donate} onChange={s.toggleDonate} style={{ width: 'auto', marginRight: '0.5rem' }} />
                 Donate {inr(DONATION)} (demo)
               </span>
               <span>{bill.donation ? inr(bill.donation) : ''}</span>
-            </label>
+            </label>}
             <div className="billrow total">
               <span>To pay</span>
               <span>{inr(bill.total)}</span>
             </div>
+            {CONNECTED&&(!validQuote||quoteError)&&<p className={quoteError?'field-error':'m'} role={quoteError?'alert':'status'}>{quoteError||'Confirming prices with the backend…'} {quoteError&&<button className="link" onClick={()=>setQuoteVersion(v=>v+1)}>Retry quote</button>}</p>}
             {placeError&&<p className="field-error" role="alert">{placeError}</p>}
-            <CheckoutAction total={bill.total} label={mode==='schedule'?'Schedule order':t('placeOrder')} onPlace={place} disabled={!serviceable}/>
-            <p className="m" style={{ marginBottom: 0 }}>
-              Free cancellation within 60 seconds. Review the {r.pureVeg ? '' : 'dish types and '}address before you pay.
+            <CheckoutAction total={bill.total} label={mode==='schedule'?'Schedule order':payment==='online'?'Pay securely':t('placeOrder')} onPlace={place} disabled={!serviceable||placing||(CONNECTED&&!validQuote)||(CONNECTED&&payment==='online'&&!integrations?.payments)}/>
+            <p className="m checkout-cancel-note">
+              {CONNECTED?'Cancel before the kitchen accepts. Review your address and confirmed bill before placing the order.':<>Free cancellation within 60 seconds. Review the {r.pureVeg ? '' : 'dish types and '}address before you pay.</>}
             </p>
           </section>
         </aside>
@@ -360,7 +380,7 @@ export default function Checkout() {
             <button className="btn">Apply</button>
           </form>
           {couponError&&<p className="field-error" role="alert">{couponError}</p>}
-          {COUPONS.map((c) => {
+          {coupons.map((c) => {
             const ok = c.apply(items, isFirstOrder(s)) > 0;
             return (
               <div key={c.code} className="opt" style={{ cursor: 'default', opacity: ok ? 1 : 0.6 }}>

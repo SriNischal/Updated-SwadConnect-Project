@@ -1,31 +1,34 @@
-# Local infrastructure. Start the database with:  docker compose up -d db
-# Start db + API together with:                  docker compose up --build
 services:
-  db:
-    image: postgres:16-alpine
+  postgres:
+    image: postgres:16
     environment:
-      POSTGRES_USER: swad
-      POSTGRES_PASSWORD: swad
       POSTGRES_DB: swadconnect
+      POSTGRES_USER: swad_app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - swad-pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U swad -d swadconnect"]
+      test: ["CMD-SHELL", "pg_isready -U swad_app -d swadconnect"]
       interval: 5s
-      retries: 10
-
+      timeout: 5s
+      retries: 12
   api:
     build: ./backend
-    env_file: ./backend/.env.example
-    environment:
-      DATABASE_URL: postgresql+psycopg://swad:swad@db:5432/swadconnect
-    ports:
-      - "8000:8000"
     depends_on:
-      db:
+      postgres:
         condition: service_healthy
-
+    env_file: ./backend/.env
+    environment:
+      SWAD_DATABASE_URL: host=postgres port=5432 dbname=swadconnect user=swad_app
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+      SWAD_HANDOVER_KEY_FILE: /app/data/swadconnect.handover.key
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - swad-handover-data:/app/data
+      - ./apps/customer/public/food:/app/food:ro
 volumes:
-  pgdata:
+  swad-pg-data:
+  swad-handover-data:

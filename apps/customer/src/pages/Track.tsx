@@ -1,3 +1,5 @@
+import { LiveOrderTracking } from '@swad/ui';
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge, Empty, Modal, useToast } from '@swad/ui';
@@ -6,8 +8,9 @@ import { useCustomer } from '../store/useCustomerStore';
 import { STAGES, trackStage } from '../store/selectors';
 import { Icon } from '../components/Icon';
 import { Stars, VegMark, useTick } from '../components/Bits';
+import { PageHeading, SectionHeading, CustomerEmpty } from '../components/CustomerUI';
 
-const PAY_LABEL: Record<string, string> = { 'upi-gpay': 'Google Pay UPI', 'upi-phonepe': 'PhonePe UPI', 'upi-paytm': 'Paytm UPI', 'upi-id': 'UPI', card: 'Card', wallet: 'Swad Money', cod: 'Pay on delivery' };
+const PAY_LABEL: Record<string, string> = { 'upi-gpay': 'Google Pay UPI', 'upi-phonepe': 'PhonePe UPI', 'upi-paytm': 'Paytm UPI', 'upi-id': 'UPI', card: 'Card', wallet: 'Swad Money', cod: 'Pay on delivery', online: 'Online payment' };
 
 /** Stylised map: kitchen → home with the rider dot moving along the path. Swap for Google Maps / Mapbox later. */
 type P = [number, number];
@@ -69,30 +72,24 @@ export default function Track() {
   const progress = stage === 'picked' ? 0.15 : stage === 'arriving' ? 0.55 + Math.min(0.4, ((now - o.placedAt) / 1000 - 60) / 75) : stage === 'delivered' ? 1 : 0;
   const delivered = stage === 'delivered' && !o.cancelled;
   const secsSince = (now - o.placedAt) / 1000;
-  const etaMin = Math.max(1, Math.round((90 - secsSince) / 3));
-  const canCancel = !o.cancelled && !o.scheduledFor ? secsSince < 60 : !o.cancelled && !!o.scheduledFor;
+  const etaMin = CONNECTED?o.etaMinutes:Math.max(1, Math.round((90 - secsSince) / 3));
+  const canCancel = CONNECTED?!!o.canCancel:!o.cancelled && !o.scheduledFor ? secsSince < 60 : !o.cancelled && !!o.scheduledFor;
 
   return (
     <div className="track-page">
-      <div className="head tracking-heading">
-        <div>
-          <Link to="/orders" className="back-link">
-            ← All orders
-          </Link>
-          <h1 className="page-title">
-            {o.cancelled ? 'Order cancelled' : o.scheduledFor ? 'Order scheduled' : delivered ? 'Delivered. Enjoy your meal!' : STAGES[idx][1]}
-          </h1>
-          <div className="m">
-            #{o.id} · {o.restaurantName} · {o.scheduledFor ? `Arrives ${o.scheduledFor}` : delivered || o.cancelled ? new Date(o.placedAt).toLocaleString('en-IN') : `Arriving in about ${etaMin} min`}
-          </div>
+      <PageHeading title={o.cancelled?'Order cancelled':o.scheduledFor?'Order scheduled':delivered?'Delivered. Enjoy your meal!':STAGES[idx][1]} subtitle={'#'+o.id+' · '+o.restaurantName} back={{to:'/orders',label:'All orders'}} side={o.cancelled?<Badge tone="bad">{o.payment==='cod'?'Cancelled':CONNECTED?'Cancelled · check refund status':'Cancelled · demo refund'}</Badge>:delivered?<Badge tone="ok">Delivered</Badge>:<Badge>{o.scheduledFor?'Scheduled':CONNECTED?'Live order status':'Tracking demo'}</Badge>}/>
+      <section className={"tracking-hero"+(o.cancelled?" cancelled":delivered?" completed":"")} aria-label="Delivery status">
+        <span className="tracking-hero-icon"><Icon name={o.cancelled?'x':delivered?'check':o.scheduledFor?'calendar':'bike'}/></span>
+        <div><span className="tracking-hero-label">{o.cancelled?'Status':delivered?'Order completed':o.scheduledFor?'Delivery slot':'Estimated arrival'}</span>
+          <strong>{o.cancelled?'Cancelled':delivered?'Delivered':o.scheduledFor?o.scheduledFor:etaMin?'About '+etaMin+' min':'Awaiting kitchen confirmation'}</strong>
+          <p>{o.cancelled||delivered?new Date(o.placedAt).toLocaleString('en-IN'):o.scheduledFor?'Your scheduled delivery is saved.':(CONNECTED?'Kitchen estimate · ':'Simulated delivery time · ')+o.restaurantName}</p>
         </div>
-        {o.cancelled ? <Badge tone="bad">{o.payment==='cod'?'Cancelled':'Cancelled · demo refund to Swad Money'}</Badge> : delivered ? <Badge tone="ok">Delivered</Badge> : <Badge>{o.scheduledFor?'Scheduled':'Live demo'}</Badge>}
-      </div>
+      </section>
 
       <div className="track">
           {!o.cancelled && !delivered && (
             <section className="card delivery-code">
-              <div className="lab">Your delivery code</div>
+              <div className="delivery-code-label"><Icon name="shield"/> Your delivery code</div>
               <div className="code">{o.handoverCode}</div>
               <p className="m" style={{ margin: 0 }}>
                 Share this only when the rider hands over your food. They enter it in the rider app.
@@ -102,12 +99,13 @@ export default function Track() {
 
 
         <div className="track-progress">
-          {!o.scheduledFor && !o.cancelled && <><MiniMap progress={progress}/><p className="map-caption m">Simulated delivery route</p></>}
+          {!CONNECTED&&!o.scheduledFor && !o.cancelled && <><MiniMap progress={progress}/><p className="map-caption m">Simulated delivery route</p></>}
+          {CONNECTED&&!o.cancelled&&!delivered&&<LiveOrderTracking key={o.id} client={connected} orderId={o.id} browserKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}/>}
           <section className="card timeline-card">
-            <h2>Order progress</h2>
+            <SectionHeading title="Order progress" icon="clock"/>
             <ul className="timeline">
               {STAGES.map(([k, label], i) => (
-                <li key={k} className={o.cancelled ? '' : i < idx || delivered ? 'done' : i === idx ? 'now' : ''}>
+                <li key={k} aria-current={!o.cancelled&&i===idx?"step":undefined} className={o.cancelled ? '' : i < idx || delivered ? 'done' : i === idx ? 'now' : ''}>
                   <span className="b">{(i < idx || delivered) && !o.cancelled && <Icon name="check" size={14} />}</span>
                   <div>
                     <b>{label}</b>
@@ -124,7 +122,7 @@ export default function Track() {
               ))}
             </ul>
             <p className="m" style={{ marginBottom: 0 }}>
-              Demo: stages move on a 90-second clock. Real status will come from the partner and rider apps.
+              {CONNECTED?'Updates are reported by the restaurant and rider apps. Live GPS is not configured.':'Demo: stages move on a 90-second clock. Real status will come from the partner and rider apps.'}
             </p>
           </section>
         </div>
@@ -132,7 +130,7 @@ export default function Track() {
         <div className="track-details">
           {idx >= 2 && !o.cancelled && (
             <section className="card">
-              <div className="track-rider">
+              <SectionHeading title="Delivery partner" icon="bike"/><div className="track-rider">
                 <div className="avatar" style={{ display: 'grid', placeItems: 'center' }}>
                   {o.rider.name.charAt(0)}
                 </div>
@@ -142,10 +140,10 @@ export default function Track() {
                     {o.rider.vehicle} · ★ {o.rider.rating}
                   </div>
                 </div>
-                <button className="pillbtn" aria-label="Call rider" onClick={() => toast('Calls go through a masked number so neither side sees the other’s phone.')}>
+                <button className="pillbtn" aria-label="Call rider" disabled={CONNECTED} onClick={() => toast('Calling is not connected in this demo. A production service would use a masked number.')}>
                   <Icon name="phone" />
                 </button>
-                <button className="pillbtn" aria-label="Chat with rider" onClick={() => toast('In-app chat arrives with the API.')}>
+                <button className="pillbtn" aria-label="Chat with rider" disabled={CONNECTED} onClick={() => toast('In-app chat arrives with the API.')}>
                   <Icon name="chat" />
                 </button>
               </div>
@@ -163,7 +161,7 @@ export default function Track() {
                 </>
               ) : (
                 <>
-                  <h2>How was it?</h2>
+                  <SectionHeading title="How was it?" icon="star"/>
                   <div className="lab" style={{ marginTop: '0.75rem' }}>
                     Food from {o.restaurantName}
                   </div>
@@ -177,7 +175,8 @@ export default function Track() {
                     className="btn"
                     style={{ marginTop: '0.625rem' }}
                     disabled={!food || !rider}
-                    onClick={() => {
+                    onClick={async () => {
+                      if(CONNECTED){try{await connected.command('rateOrder',[o.id,food,rider,text.trim()]);}catch{}return;}
                       s.rateOrder(o.id, food, rider, text.trim());
                       toast('Thanks! Your rating helps the kitchen and rider.');
                     }}
@@ -190,7 +189,7 @@ export default function Track() {
           )}
 
           <section className="card">
-            <h2>Order summary</h2>
+            <SectionHeading title="Order summary" icon="bag"/>
             {o.lines.map((l) => (
               <div key={l.key} className="billrow">
                 <span>
@@ -201,7 +200,7 @@ export default function Track() {
               </div>
             ))}
             <div className="billrow total">
-              <span>Paid</span>
+              <span>{CONNECTED?(delivered?"Order total":"Amount due"):"Paid"}</span>
               <span>{inr(o.bill.total)}</span>
             </div>
             <div className="m">{o.address}</div>
@@ -210,7 +209,7 @@ export default function Track() {
           </section>
 
           <section className="card">
-            <h2>Need help?</h2>
+            <SectionHeading title="Need help?" icon="help"/>
             <div className="seg" style={{ marginTop: '0.625rem' }}>
               {canCancel && (
                 <button className="btn bad" onClick={()=>setCancelOpen(true)}>
@@ -220,15 +219,15 @@ export default function Track() {
               <Link className="btn alt" to="/help">
                 Report an issue
               </Link>
-              <button className="btn alt" onClick={() => toast('Invoice download comes from the API.')}>
+              <button className="btn alt" disabled={CONNECTED} onClick={() => toast('Invoice download comes from the API.')}>
                 Get invoice
               </button>
             </div>
-            {!canCancel && !o.cancelled && !delivered && <p className="m">Free cancellation ended after 60 seconds because the kitchen started cooking.</p>}
+            {!canCancel && !o.cancelled && !delivered && <p className="m">{CONNECTED?'The kitchen has accepted your order. Contact support if you need help.':'Free cancellation ended after 60 seconds because the kitchen started cooking.'}</p>}
           </section>
         </div>
       </div>
-      {cancelOpen&&<Modal title="Cancel order?" onClose={()=>setCancelOpen(false)} closeLabel="Keep order" actions={<button className="btn bad" disabled={!canCancel} onClick={()=>{if(!canCancel)return;s.cancelOrder(o.id);setCancelOpen(false);toast(o.payment==='cod'?'Order cancelled':'Order cancelled. Demo refund added to Swad Money.');}}>Confirm cancellation</button>}><p>{canCancel?'Your order will be cancelled.':'The free cancellation window has ended.'}</p></Modal>}
+      {cancelOpen&&<Modal title="Cancel order?" onClose={()=>setCancelOpen(false)} closeLabel="Keep order" actions={<button className="btn bad" disabled={!canCancel} onClick={async()=>{if(!canCancel)return;if(CONNECTED){try{await connected.command('cancelOrder',[o.id]);setCancelOpen(false);}catch{}return;}s.cancelOrder(o.id);setCancelOpen(false);toast(o.payment==='cod'?'Order cancelled':'Order cancelled. Demo refund added to Swad Money.');}}>Confirm cancellation</button>}><p>{canCancel?'Your order will be cancelled.':'The free cancellation window has ended.'}</p></Modal>}
     </div>
   );
 }

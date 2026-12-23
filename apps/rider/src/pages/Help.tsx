@@ -1,3 +1,4 @@
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, Faq, Modal, useToast } from '@swad/ui';
 import type { FaqGroup } from '@swad/shared';
@@ -35,11 +36,11 @@ export default function Help() {
         {groups.length?<Faq groups={groups}/>:<Empty>No matching questions.</Empty>}
       </section>
       <section className="card rider-panel">
-        <RiderSection title="Your tickets" icon="help" actions={<Badge tone="mute">{s.tickets.length} open</Badge>}/>
+        <RiderSection title="Your tickets" icon="help" actions={<Badge tone="mute">{s.tickets.filter(t=>t.status!=='resolved').length} open</Badge>}/>
         {s.tickets.length?<div className="rider-ticket-list">
-          {s.tickets.slice().reverse().map(t=><article className="rider-ticket" key={t.id}><div><b>{t.s}</b><Badge>Open</Badge></div><p>{t.m}</p></article>)}
+          {s.tickets.slice().reverse().map(t=><article className="rider-ticket" key={t.id}><div><b>{t.s}</b><Badge tone={t.status==='resolved'?'ok':'warn'}>{t.status==='resolved'?'Resolved':'Open'}</Badge></div><p>{t.m}</p>{t.reply&&<p className="m">Support: {t.reply}</p>}</article>)}
         </div>:<Empty>No support tickets yet.</Empty>}
-        <p className="m rider-footnote">Tickets are stored locally in this demo.</p>
+        <p className="m rider-footnote">{CONNECTED?"Tickets are shared with the admin console.":"Tickets are stored locally in this demo."}</p>
       </section>
     </div>
     {open&&<Modal title="Contact support" onClose={close} actions={<button className="btn" onClick={()=>{

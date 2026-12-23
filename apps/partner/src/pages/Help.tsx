@@ -14,8 +14,8 @@ export default function Help(){
     <PageHead title="Help" description="Find answers to common questions or contact restaurant support." action={<button className="btn" onClick={()=>{setOpen(true);setError('');}}><PartnerIcon name="help"/> Contact support</button>}/>
     <div className="partner-two-column partner-help">
       <div className="partner-faq"><section className="card partner-panel"><PartnerSection title="Frequently asked questions" icon="help"/><PartnerSearch label="Search help" value={query} onChange={setQuery} placeholder="Search questions or topics"/></section>{groups.length?<Faq groups={groups}/>:<Empty>No matching questions.</Empty>}</div>
-      <section className="card partner-panel"><PartnerSection title="Your tickets" icon="document" actions={<Badge tone="mute">{s.tickets.length} open</Badge>}/>
-        {s.tickets.length?<div className="partner-ticket-list">{s.tickets.slice().reverse().map(t=><article className="partner-ticket" key={t.id}><div><b>{t.s}</b><Badge>Open</Badge></div><p>{t.m}</p></article>)}</div>:<Empty>No support tickets yet.</Empty>}
+      <section className="card partner-panel"><PartnerSection title="Your tickets" icon="document" actions={<Badge tone="mute">{s.tickets.filter(t=>t.status!=='resolved').length} open</Badge>}/>
+        {s.tickets.length?<div className="partner-ticket-list">{s.tickets.slice().reverse().map(t=><article className="partner-ticket" key={t.id}><div><b>{t.s}</b><Badge tone={t.status==='resolved'?'ok':'warn'}>{t.status==='resolved'?'Resolved':'Open'}</Badge></div><p>{t.m}</p>{t.reply&&<p className="m">Support: {t.reply}</p>}</article>)}</div>:<Empty>No support tickets yet.</Empty>}
         <p className="m partner-footnote">Tickets are stored locally in this demo.</p>
       </section>
     </div>

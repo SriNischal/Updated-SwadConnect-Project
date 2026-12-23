@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, Modal, useToast } from '@swad/ui';
 import { ago, inr } from '@swad/shared';
@@ -10,7 +12,7 @@ import { Identity, PageHeader } from '../components/AdminUI';
 const PRICING: [NumericSetting, string][] = [
   ['comm', 'Default commission (%)'],
   ['gst', 'GST on commission (%)'],
-  ['fee', 'Customer delivery fee (₹)'],
+  ['fee', 'Platform fee (₹)'],
   ['minOrder', 'Minimum order (₹)'],
   ['radius', 'Delivery radius (km)'],
 ];
@@ -40,6 +42,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Manage pricing, service areas, team access and the audit log."/>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/roles">Permissions</Link><Link className="btn alt sm" to="/tools/integrations">Integrations</Link></div>
       <div className="admin-settings-grid">
         <section className="card settings-panel">
           <div className="admin-section-heading"><div><h2>Pricing</h2><p className="m">Platform fees and order limits.</p></div><span className="section-icon"><AdminIcon name="money"/></span></div>
@@ -64,7 +67,7 @@ export default function Settings() {
         <section className="card settings-panel">
           <div className="admin-section-heading">
             <h2>Admin team</h2>
-            <button className="btn alt sm" onClick={()=>{setNameError('');setAdding(true);}}><AdminIcon name="plus"/> Add admin</button>
+            <button disabled={CONNECTED} className="btn alt sm" onClick={()=>{setNameError('');setAdding(true);}}><AdminIcon name="plus"/> Add admin</button>
           </div>
           <Table compact head={['Name','Role','']}>
             {s.admins.map((a) => (
@@ -72,7 +75,7 @@ export default function Settings() {
                 <td><Identity name={a.n}/></td>
                 <td>{a.r}</td>
                 <td>
-                  {a.id > 1 && (
+                  {!CONNECTED&&a.id > 1 && (
                     <button className="btn bad sm" onClick={() => s.removeAdmin(a.id)}>
                       Remove
                     </button>
@@ -81,7 +84,7 @@ export default function Settings() {
               </tr>
             ))}
           </Table>
-          <p className="m admin-footnote">Roles are labels only in this prototype. The backend must enforce them.</p>
+          <p className="m admin-footnote">{CONNECTED?"Admin accounts are provisioned via the backend CLI. All connected admin accounts have the admin role.":"Roles are labels only in this prototype. The backend must enforce them."}</p>
         </section>
         <section className="card settings-panel">
           <div className="admin-section-heading"><div><h2>Audit log</h2><p className="m">Latest administrative activity</p></div><span className="section-icon"><AdminIcon name="shield"/></span></div>

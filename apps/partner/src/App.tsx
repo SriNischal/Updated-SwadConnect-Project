@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import BusinessTools from './pages/BusinessTools';
 import Layout from './components/Layout';
 import Overview from './pages/Overview';
 import Orders from './pages/Orders';
@@ -27,6 +28,8 @@ export default function App() {
         <Route path="staff" element={<Staff />} />
         <Route path="help" element={<Help />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="tools" element={<BusinessTools />} />
+        <Route path="tools/:module" element={<BusinessTools />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

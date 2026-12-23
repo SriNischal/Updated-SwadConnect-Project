@@ -1,0 +1,2 @@
+# Optional Firebase Cloud Messaging worker.
+firebase-admin>=6.5,<8

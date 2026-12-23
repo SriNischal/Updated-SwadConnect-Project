@@ -15,6 +15,7 @@ const items: NavItem[] = [
   { to: '/offers', label: 'Offers', icon: 'tag' },
   { to: '/ads', label: 'Ads', icon: 'ads' },
   { to: '/staff', label: 'Staff', icon: 'staff' },
+  { to: '/tools', label: 'Business tools', icon: 'insights' },
   { to: '/help', label: 'Help', icon: 'help' },
   { to: '/profile', label: 'Restaurant profile', icon: 'store' },
 ];
@@ -49,10 +50,10 @@ function PartnerShell() {
   useMeasuredHeight(navRef,'--nav-space');
   useEffect(()=>{window.scrollTo(0,0);setMore(false);setAccount(false);},[pathname]);
 
-  const current=items.find(item=>item.to===pathname);
+  const current=items.find(item=>(item.to===pathname||(item.to!=="/"&&pathname.startsWith(item.to+"/"))));
   const jobs=s.orders.filter(o=>o.st==='placed').length;
   const initials=s.p.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || 'R';
-  const otherActive=items.slice(3).some(item=>item.to===pathname);
+  const otherActive=items.slice(3).some(item=>(item.to===pathname||(item.to!=="/"&&pathname.startsWith(item.to+"/"))));
   const next=s.theme==='dark'?'light':'dark';
 
   return <div className={`partner-shell${collapsed?' partner-sidebar-collapsed':''}`}>

@@ -1,7 +1,4 @@
-/**
- * API contract for the restaurant partner app. Not called yet; the store uses
- * demo data. Endpoints live in backend/app/api/v1/endpoints/partner.py.
- */
+/** Legacy prototype REST contract kept for reference. Connected mode uses services/connected.ts and the authenticated role-state / named-action API. Do not call unimplemented legacy paths. */
 import type { OrderStatus } from '@swad/shared';
 import { api } from './api';
 import type { AdCampaign, Dish, Offer, PartnerOrder, RestaurantProfile, Review, StaffMember, Ticket } from '../types';

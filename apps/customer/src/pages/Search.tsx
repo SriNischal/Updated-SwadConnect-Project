@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChipTabs, Empty } from '@swad/ui';
 import { CITIES } from '../data/catalog';
 import { localSuggestions, restaurantsForLocation } from '../lib/nearby';
@@ -9,6 +9,7 @@ import { useT } from '../lib/i18n';
 import { Icon } from '../components/Icon';
 import { SuggestedFoodCard } from '../components/SuggestedFoodCard';
 import { RestaurantCard } from '../components/RestaurantCard';
+import { PageHeading, CustomerEmpty } from '../components/CustomerUI';
 
 export default function Search() {
   const s = useCustomer();
@@ -16,9 +17,7 @@ export default function Search() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const q = params.get('q') ?? '';
-  const [input, setInput] = useState(q);
-  useEffect(()=>setInput(q),[q]);
-  const [tab, setTab] = useState<'dishes' | 'kitchens'>('dishes');
+  const [selection, setSelection] = useState<{query:string;tab:'dishes'|'kitchens'}>();
 
   const inCity = restaurantsForLocation(s.deliveryLocation);
   const kitchens = q ? inCity.filter((r) => matchesText(r, q) && (!s.vegMode || r.menu.some((d) => d.diet === 'veg'))) : [];
@@ -26,38 +25,25 @@ export default function Search() {
   const dishes = q
     ? inCity.flatMap((r) =>
         r.menu
-          .filter((d) => (d.name.toLowerCase().includes(term) || d.section.toLowerCase().includes(term) || r.cuisines.some((c) => c.toLowerCase().includes(term)) || (term === 'pure veg' && r.pureVeg)) && (!s.vegMode || d.diet === 'veg'))
+          .filter((d) => (d.name.toLowerCase().includes(term) || r.name.toLowerCase().includes(term) || d.section.toLowerCase().includes(term) || r.cuisines.some((c) => c.toLowerCase().includes(term)) || (term === 'pure veg' && r.pureVeg)) && (!s.vegMode || d.diet === 'veg'))
           .map((d) => ({ d, r })),
       )
     : [];
 
+  const exactRestaurant = kitchens.some(r=>r.name.toLowerCase()===term);
+  const tab = selection?.query===q ? selection.tab : exactRestaurant||(!dishes.length&&kitchens.length) ? 'kitchens' : 'dishes';
+  const setTab = (tab:'dishes'|'kitchens') => setSelection({query:q,tab});
+
   const go = (v: string) => {
     if (!v.trim()) return;
     s.addRecentSearch(v.trim());
-    setInput(v.trim());
     nav(`/search?q=${encodeURIComponent(v.trim())}`);
   };
   const popular=[...new Set([...(CITIES.find(c=>c.name===s.city)?.popular??[]).filter(p=>inCity.some(r=>matchesText(r,p))),...localSuggestions(inCity,s.vegMode).map(({d})=>d.name)])].slice(0,8);
 
   return (
     <div className="search-page">
-      <h1 className="page-title">{t('search')}</h1>
-      <p className="m page-subtitle">Near {s.deliveryLocation.area || s.city}</p>
-      <form
-        className="searchrow"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go(input);
-        }}
-      >
-        <input aria-label="Search dishes or kitchens" placeholder={t('searchPh')} value={input} onChange={(e) => setInput(e.target.value)} />
-        {input && <button className="btn alt search-clear" type="button" aria-label="Clear search" onClick={()=>{setInput('');nav('/search');}}>Clear</button>}
-        <button className="btn lg" aria-label="Search">
-          <Icon name="search" /> {t('search')}
-        </button>
-      </form>
-
+      <PageHeading title={q?"Results for “"+q+"”":"Discover food near you"} subtitle={"Near "+(s.deliveryLocation.area||s.city)+(q?" · nearest restaurants first":"")} back={{to:"/",label:"Back to food"}}/>
       {!q ? (
         <section className="card search-discovery">
           {s.recentSearches.length > 0 && (
@@ -84,14 +70,13 @@ export default function Search() {
         </section>
       ) : (
         <>
-          <h2 className="result-title">Results for “{q}”</h2>
-          <p className="m">Near {s.deliveryLocation.area||s.city} · nearest restaurants first</p>
+          
           <ChipTabs
             value={tab}
             onChange={setTab}
             options={[
               { value: 'dishes', label: 'Dishes', count: dishes.length },
-              { value: 'kitchens', label: 'Kitchens', count: kitchens.length },
+              { value: 'kitchens', label: 'Restaurants', count: kitchens.length },
             ]}
           />
           {tab === 'kitchens' ? (
@@ -100,7 +85,7 @@ export default function Search() {
                 {kitchens.map((r) => <RestaurantCard key={r.id} r={r} />)}
               </div>
             ) : (
-              <Empty>No kitchens near {s.deliveryLocation.area||s.city} match “{q}”.</Empty>
+              <Empty>No restaurants near {s.deliveryLocation.area||s.city} match “{q}”.</Empty>
             )
           ) : dishes.length ? (
             <div className="food-grid">
