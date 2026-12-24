@@ -1,6 +1,6 @@
 import { inr } from '@swad/shared';
 import type { Dish, Restaurant } from '../types';
-import { Img, VegMark } from './Bits';
+import { Img, PhotoLabel, VegMark } from './Bits';
 import { FavouriteButton } from './FavouriteButton';
 import { DishOrderControl } from './DishOrderControl';
 
@@ -19,7 +19,7 @@ export function DishRow({ dish, r, available=true }: { dish: Dish; r: Restaurant
         </div>
       </div>
       <div className="pic">
-        <div className="dish-photo"><Img src={dish.img} alt=""/><FavouriteButton restaurantId={r.id} dishId={dish.id} name={dish.name}/></div>
+        <div className="dish-photo"><Img src={dish.img} alt=""/><PhotoLabel source={dish.imageSource} overlay/><FavouriteButton restaurantId={r.id} dishId={dish.id} name={dish.name}/></div>
         <DishOrderControl dish={dish} r={r} available={available}/>
       </div>
     </article>

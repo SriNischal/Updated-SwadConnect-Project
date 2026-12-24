@@ -1,0 +1,43 @@
+SwadConnect automatic dish photo release
+
+Automatic dish-name and dietary matching, partner optional photo preview, CSV import preview, shared customer projection.
+85 food illustrations plus one neutral placeholder; 64 new WebP assets. Existing uploaded photos take priority.
+Preserve existing PostgreSQL database and .env: see docs/automatic-dish-photos.md for upgrade steps.
+
+Validation: 68 PostgreSQL tests passed, 2 optional service tests skipped; all four TypeScript checks and builds passed.
+390px Chromium connected mobile smoke passed for manual entry, CSV, customer collections and upload/remove.
+
+Modified existing files:
+README.md
+apps/customer/src/components/Bits.tsx
+apps/customer/src/components/DishOrderControl.tsx
+apps/customer/src/components/DishRow.tsx
+apps/customer/src/components/Layout.tsx
+apps/customer/src/components/RestaurantCard.tsx
+apps/customer/src/components/SuggestedFoodCard.tsx
+apps/customer/src/data/images.ts
+apps/customer/src/pages/Checkout.tsx
+apps/customer/src/pages/Orders.tsx
+apps/customer/src/pages/Restaurant.tsx
+apps/customer/src/premium.css
+apps/customer/src/types.ts
+apps/partner/src/components/PhotoField.tsx
+apps/partner/src/index.css
+apps/partner/src/pages/Menu.tsx
+apps/partner/src/pages/menu/DishModal.tsx
+apps/partner/src/pages/menu/csv.ts
+apps/partner/src/types.ts
+backend/app/connected/api.py
+backend/app/connected/domain.py
+backend/app/main.py
+backend/tests/test_catalogue_photos.py
+docs/catalogue-photos.md
+packages/shared/src/types.ts
+
+New code/guide files:
+apps/partner/src/services/dishPhotos.ts
+backend/app/connected/dish_images.py
+backend/tests/test_automatic_dish_photos.py
+docs/automatic-dish-photos.md
+
+New food WebP files: apps/customer/public/food (64).

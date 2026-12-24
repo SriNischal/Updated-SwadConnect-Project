@@ -6,6 +6,7 @@ import { usePartner } from '../store/usePartnerStore';
 import type { RestaurantProfile } from '../types';
 import { PartnerHeading, PartnerSection } from '../components/PartnerUI';
 import { PartnerIcon } from '../components/PartnerIcon';
+import { PhotoField } from '../components/PhotoField';
 
 type TextKey = { [K in keyof RestaurantProfile]-?: RestaurantProfile[K] extends string|number ? K : never }[keyof RestaurantProfile];
 
@@ -15,6 +16,10 @@ export default function Profile() {
   const [p, setP] = useState<RestaurantProfile>(s.p);
   const [leave, setLeave] = useState(s.leave);
   const [error,setError]=useState('');
+  const [saveError,setSaveError]=useState('');
+  const [saving,setSaving]=useState(false);
+  const [coverBusy,setCoverBusy]=useState(false);
+  const [logoBusy,setLogoBusy]=useState(false);
   const [mapStatus,setMapStatus]=useState('');
   const [locating,setLocating]=useState(false);
   const mapKey=import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -67,8 +72,8 @@ export default function Profile() {
             <textarea id="p_desc" rows={3} value={p.desc} onChange={(e) => setP({ ...p, desc: e.target.value })} />
           </div>
           <Field label="Price for two (₹)" span="h4" {...bind('two', 'number')} />
-          <Field label="Cover image URL" span="h4" {...bind('cover')} />
-          <Field label="Logo URL" span="h4" {...bind('logo')} />
+          <PhotoField label="Restaurant cover photo" value={p.cover} onChange={cover=>setP(old=>({...old,cover}))} onBusyChange={setCoverBusy} disabled={saving} allowUrl/>
+          <PhotoField label="Restaurant logo" value={p.logo} onChange={logo=>setP(old=>({...old,logo}))} onBusyChange={setLogoBusy} disabled={saving} allowUrl shape="square"/>
         </div>
       </section>
       <section className="card partner-panel partner-profile-profile">
@@ -114,17 +119,22 @@ export default function Profile() {
         </div>
       </section>
       </div>
+      {saveError&&<p className="partner-field-error" role="alert">{saveError}</p>}
       <div className="partner-save-bar"><button
-        className="btn"
+        className="btn" disabled={saving||coverBusy||logoBusy}
         
         onClick={async () => {
           if(!p.name.trim()){setError('Restaurant name is required');document.getElementById('p_name')?.focus();return;}
-          if(CONNECTED){try{await connected.command('saveProfile',[p]);toast('Restaurant profile saved');}catch{}return;}
-          s.saveProfile(p);
-          toast('Profile saved');
+          setSaveError('');setSaving(true);
+          try {
+            if(CONNECTED){await connected.command('saveProfile',[p]);const saved=usePartner.getState().p;setP(old=>({...old,cover:saved.cover,logo:saved.logo}));}
+            else s.saveProfile(p);
+            toast('Restaurant profile saved');
+          } catch(e) {setSaveError(e instanceof Error?e.message:'Could not save profile. Try again.');}
+          finally {setSaving(false);}
         }}
       >
-        <PartnerIcon name="check"/> Save profile
+        <PartnerIcon name="check"/> {saving?"Saving…":"Save profile"}
       </button></div>
     </>
   );

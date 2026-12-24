@@ -47,6 +47,7 @@ interface Actions {
 export type PartnerState = PartnerData & Actions;
 
 export function partnerStats(s: PartnerData) {
+  if(s.overviewStats)return s.overviewStats;
   const O = s.orders;
   const del = O.filter((o) => o.st === 'delivered');
   const today = del.filter((o) => Date.now() - o.at < DAY);

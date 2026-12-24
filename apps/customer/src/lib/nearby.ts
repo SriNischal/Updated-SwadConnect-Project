@@ -1,5 +1,5 @@
 import { CONNECTED, connected } from '../services/connected';
-import { RESTAURANTS } from '../data/catalog';
+import { RESTAURANTS, DELIVERY_ZONES, LEGACY_CLOSED_ZONES } from '../data/catalog';
 import { canonicalCity, DEMO_CITY_CENTRES, distanceBetween, knownLocation } from '../data/locations';
 import type { DeliveryLocation, Dish, Restaurant } from '../types';
 
@@ -11,7 +11,10 @@ export function restaurantsForLocation(input: DeliveryLocation) {
   if(CONNECTED){
     const same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
     return RESTAURANTS.filter(r=>same(canonicalCity(r.city),l.city)&&r.accepting!==false).flatMap(r=>{
-      if(origin&&r.coordinates){const km=distanceBetween(origin,r.coordinates);return km<=(r.radius??25)?[{...r,distanceKm:km}]:[];}
+      const rules=DELIVERY_ZONES.filter(z=>same(z.area,r.area)||same(z.area,l.area));
+      if(rules.some(z=>!z.enabled)||LEGACY_CLOSED_ZONES.includes(r.area)||LEGACY_CLOSED_ZONES.includes(l.area))return [];
+      const radius=Math.min(r.radius??25,...rules.map(z=>z.radius));
+      if(origin&&r.coordinates){const km=distanceBetween(origin,r.coordinates);return km<=radius?[{...r,distanceKm:km}]:[];}
       return !l.area||same(l.area,r.area)?[{...r,distanceKm:0}]:[];
     }).sort((a,b)=>a.distanceKm-b.distanceKm||a.name.localeCompare(b.name));
   }
@@ -27,7 +30,7 @@ export function isRestaurantServiceable(location:DeliveryLocation, restaurantId:
   if(CONNECTED)return !!location.area&&restaurantsForLocation(location).some(r=>r.id===restaurantId&&(!!knownLocation(location).coordinates&&!!r.coordinates||r.area.toLowerCase()===location.area.toLowerCase()));
   return !!knownLocation(location).coordinates && restaurantsForLocation(location).some(r=>r.id===restaurantId);
 }
-export const estimatedDistance = (r:Restaurant) => CONNECTED&&!r.coordinates?'Same locality':r.distanceKm < .1 ? 'Under 0.1 km' : `${r.distanceKm.toFixed(1)} km`;
+export const estimatedDistance = (r:Restaurant) => CONNECTED&&(r.distanceKnown===false||!r.coordinates)?'Same locality':r.distanceKm < .1 ? 'Under 0.1 km' : `${r.distanceKm.toFixed(1)} km`;
 export const favouriteDishKey = (restaurantId:string,dishId:string) => `${restaurantId}:${dishId}`;
 export const shownPrice = (d:Dish) => d.variants?.[0][1] ?? d.price;
 export function localFood(list:Restaurant[],vegMode:boolean) {

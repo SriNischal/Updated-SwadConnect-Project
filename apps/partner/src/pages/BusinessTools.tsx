@@ -1,3 +1,4 @@
+import {InventoryManager,KitchenSchedule} from './Phase3Partner';
 import { FeatureCenter, choice, textField, numberField, dateField, timeField, checkField, noteField, localToday, type FeatureModule } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { usePartner } from '../store/usePartnerStore';
@@ -18,5 +19,9 @@ export default function BusinessTools(){
     {id:'staff-access',category:'Team & support',title:'Staff access & roles',icon:'staff',description:'Preview permissions for kitchen and management staff.',dependency:'Staff authentication, invitations and server-enforced permissions are required',metrics:[{label:'Staff contacts',value:s.staff.length}],fields:[choice('role','Role',['Manager','Kitchen','Cashier']),checkField('orders','Manage orders',true),checkField('menu','Manage menu'),checkField('finance','View settlement reports'),checkField('staff','Manage staff')],links:[{to:'/staff',label:'Manage staff contacts'}]},
     {id:'alerts',category:'Team & support',title:'Alert preferences',icon:'bell',description:'Save preferences for new-order and low-stock push alerts.',notice:'New-order and low-stock preferences affect optional push alerts. Review and settlement alert delivery is not automated yet.',fields:[checkField('orders','New order alerts',true),checkField('stock','Stock alerts',true),checkField('review','New reviews'),checkField('payout','Settlement updates',true)],links:[{to:'/help',label:'Contact partner support'}]}
   ];
+  if(CONNECTED){
+    Object.assign(modules.find(m=>m.id==='inventory')!,{description:'Manage inventory counts and low-stock thresholds with conflict protection.',dependency:undefined,fields:undefined,records:undefined,metrics:undefined,extra:<InventoryManager/>});
+    modules.push({id:'scheduled-orders',category:'Orders & menu',title:'Scheduled bookings',icon:'orders',description:'Track future customer bookings before release to the kitchen.',extra:<KitchenSchedule/>,links:[{to:'/orders',label:'Current orders'}]});
+  }
   return <FeatureCenter client={connected} title="Business tools" description={'Additional workflows for '+(s.p.name||'your restaurant')+'.'} base="/tools" modules={modules} renderIcon={icon=><PartnerIcon name={icon as PartnerIconName}/>} homeLinks={[{to:'/profile',label:'Restaurant profile'},{to:'/menu',label:'Menu management'}]}/>;
 }

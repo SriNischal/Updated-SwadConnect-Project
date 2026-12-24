@@ -49,7 +49,7 @@ npm.cmd run dev
 
 Admin http://localhost:5181 · Partner http://localhost:5182 · Rider http://localhost:5183 · Customer http://localhost:5184.
 
-On Linux/macOS, use `python3 -m venv .venv`, `.venv/bin/python`, and `npm`. Connected mode is default. No PostgreSQL, Supabase, Base44, SMS or payment vendor account is required to run the development build. Docker users may instead use `docker compose up --build` and provision accounts with `docker compose exec api python -m app.connected.cli admin --email admin@example.com`.
+On Linux/macOS, use `python3 -m venv .venv`, `.venv/bin/python`, and `npm`. Connected mode is default. A local PostgreSQL server is required; no Supabase, Base44, SMS or payment vendor account is required to run the development build. Docker users may instead use `docker compose up --build` and provision accounts with `docker compose exec api python -m app.connected.cli admin --email admin@example.com`.
 
 ## Runtime data and persistence
 
@@ -61,7 +61,7 @@ For public production deployments, capacity planning, TLS, deployment secrets, e
 
 All API calls use `/api/v1`. Register with `POST /auth/register` (customer/partner/rider only), or sign in with `POST /auth/login`. The response includes an opaque bearer access token. Use `Authorization: Bearer <token>` thereafter. `GET /auth/me`, `POST /auth/logout` are supported.
 
-Each frontend requests `GET /{role}/state` every 3 seconds. The API returns **only** data for the authenticated account and role. Partner state optionally accepts `?restaurant_id=<integer>` to switch owned restaurants. Commands are `POST /{role}/actions/{action}` with JSON `{"args":[...], "restaurant_id":null}`. The response is `{"state":{...},"result":...}`. The server allowlists commands, validates arguments and owns the data. The response snapshot refreshes the acting app immediately; other apps refresh on their next poll. The OpenAPI docs also expose restaurant discovery, cart quote, customer order creation and lookup, admin collections, partner menus/orders, rider requests/deliveries. Unknown actions fail rather than fabricating success.
+Each connected frontend uses authenticated WebSocket change hints, focused `GET /{role}/view?path=...` reads and cursor pages on migrated screens (roughly 30 seconds live, 5 seconds fallback, and 120 seconds in hidden tabs). The legacy `/state` endpoints remain compatible. See [Phase 1](../docs/phase1-backend-optimization.md). See [scaling guide](../docs/scaling.md) for Redis, PostGIS, pagination and the worker. The API returns **only** data for the authenticated account and role. Partner state optionally accepts `?restaurant_id=<integer>` to switch owned restaurants. Commands are `POST /{role}/actions/{action}` with JSON `{"args":[...], "restaurant_id":null}`. The response is `{"state":{...},"result":...}`. The server allowlists commands, validates arguments and owns the data. New clients send `return_state:false`, receive the result and refresh the focused view after the committed mutation. Older clients still receive the compatibility snapshot; other apps refresh on scoped change hints or periodic reconciliation. The OpenAPI docs also expose restaurant discovery, cart quote, customer order creation and lookup, admin collections, partner menus/orders, rider requests/deliveries. Unknown actions fail rather than fabricating success.
 
 Examples (after sign-in with the relevant role):
 

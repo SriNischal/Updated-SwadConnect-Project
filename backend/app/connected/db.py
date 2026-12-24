@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 from fastapi import HTTPException
 from dotenv import load_dotenv
+from .scale_config import postgis_enabled
 
 BACKEND_DIR=Path(__file__).resolve().parents[2]
 load_dotenv(BACKEND_DIR / ".env", override=False)
@@ -93,7 +94,12 @@ def initialize():
         conn.execute("SELECT pg_advisory_xact_lock(732161201199)")
         conn.execute("CREATE TABLE IF NOT EXISTS swad_schema_migrations (version BIGINT PRIMARY KEY, applied_at BIGINT NOT NULL)")
         applied={r["version"] for r in conn.execute("SELECT version FROM swad_schema_migrations").fetchall()}
-        for path in sorted(MIGRATIONS.glob("*.sql")):
+        paths=sorted(MIGRATIONS.glob("*.sql"))
+        if postgis_enabled():
+            if not conn.execute("SELECT 1 FROM pg_extension WHERE extname='postgis'").fetchone():
+                raise RuntimeError("SWAD_POSTGIS_ENABLED=true but PostGIS is not installed in this database. See docs/scaling.md.")
+            paths+=sorted(MIGRATIONS.with_name("geo_migrations").glob("*.sql"))
+        for path in paths:
             version=int(path.stem.split("_",1)[0])
             if version not in applied:
                 conn.execute(path.read_text(encoding="utf-8"))

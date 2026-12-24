@@ -7,7 +7,7 @@ import { REVIEWS, restaurantById } from '../data/catalog';
 import { COUPONS } from '../data/content';
 import { useCustomer } from '../store/useCustomerStore';
 import { Icon } from '../components/Icon';
-import { Img } from '../components/Bits';
+import { Img, PhotoLabel } from '../components/Bits';
 import { DishRow } from '../components/DishRow';
 import { estimatedDistance, restaurantsForLocation } from '../lib/nearby';
 import { LocationModal } from '../components/LocationModal';
@@ -49,10 +49,10 @@ export default function RestaurantPage() {
   return (
     <div className="restaurant-page">
       <Link to="/" className="back-link"><Icon name="arrowL"/> All restaurants</Link>
-      <div className="rhero"><Img src={r.img} alt={r.name} priority/></div>
+      <div className="rhero"><Img src={r.img} alt={r.name} priority/><PhotoLabel source={r.imageSource} overlay/></div>
       <div className="rinfo">
         <div className="restaurant-detail-title">
-          <div><h1>{r.name}</h1><p className="m restaurant-detail-cuisine">{r.cuisines.join(' · ')} · {r.area}, {r.city}</p></div>
+          <div className="restaurant-brand-title">{r.logo&&<Img src={r.logo} alt="" className="restaurant-brand-logo"/>}<div><h1>{r.name}</h1><p className="m restaurant-detail-cuisine">{r.cuisines.join(' · ')} · {r.area}, {r.city}</p></div></div>
           <div className="restaurant-detail-actions">
             <button className="pillbtn" aria-pressed={fav} aria-label={fav?'Remove restaurant from favourites':'Save restaurant to favourites'} onClick={()=>s.toggleFavourite(r.id)}><Icon name="heart" filled={fav} style={{color:fav?'var(--acct)':undefined}}/></button>
             <button className="pillbtn" aria-label="Share restaurant" onClick={()=>{navigator.clipboard?.writeText(location.href).then(()=>toast('Link copied')).catch(()=>toast('Could not copy the link'));}}><Icon name="share"/></button>

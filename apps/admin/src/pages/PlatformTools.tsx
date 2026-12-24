@@ -1,9 +1,10 @@
-import { IntegrationStatusPanel, CouponManager, PaymentLedger, WorkflowReview, FeatureCenter, choice, textField, numberField, dateField, timeField, checkField, noteField, localToday, type FeatureModule } from '@swad/ui';
+import { CashReconciliation, IntegrationStatusPanel, CouponManager, PaymentLedger, WorkflowReview, FeatureCenter, choice, textField, numberField, dateField, timeField, checkField, noteField, localToday, type FeatureModule } from '@swad/ui';
 import { inr, LIVE_ORDER_STATUSES } from '@swad/shared';
 import { useAdmin } from '../store/useAdminStore';
 import { CONNECTED, connected } from '../services/connected';
 import { AdminIcon, type IconName } from '../components/AdminIcon';
 import { ORDER_LABEL, restaurantName } from '../store/selectors';
+import { DeliveryZones } from './DeliveryZones';
 
 export default function PlatformTools(){
   const s=useAdmin();
@@ -33,5 +34,9 @@ export default function PlatformTools(){
     {id:'languages',category:'Reports & monitoring',title:'Languages & localization',icon:'settings',description:'Preview translation and regional formatting settings.',dependency:'Translation content management and localized notification templates are required',fields:[choice('language','Language',['English','Telugu','Hindi','Tamil','Kannada']),choice('scope','App',['Customer','Restaurant partner','Rider','Admin']),checkField('review','Require translation review before publishing',true)]},
     {id:'integrations',category:'Reports & monitoring',title:'Integration settings',icon:'settings',description:'Check provider configuration without exposing credentials.',extra:<IntegrationStatusPanel client={connected}/>,dependency:'Server-side provider configuration, secrets management and health checks are required',fields:[choice('provider','Service',['Maps and routes','Payments','OTP and SMS','Push notifications','Private storage','Masked calling','Email']),choice('env','Environment',['Test','Production'],'Test'),checkField('ready','Configuration reviewed by administrator')],notice:'Never paste API keys or secrets into frontend forms. Actual provider credentials must stay on the backend.'}
   ];
+  if(CONNECTED){
+    Object.assign(modules.find(m=>m.id==='zones')!,{description:'Configure enforceable city and locality serviceability rules.',dependency:undefined,fields:undefined,records:undefined,extra:<DeliveryZones/>});
+    modules.push({id:'cash-reconciliation',category:'Finance',title:'COD cash reconciliation',icon:'money',description:'Verify rider collection receipts and update outstanding COD balances.',extra:<CashReconciliation client={connected}/>,links:[{to:'/riders',label:'Rider accounts'}]});
+  }
   return <FeatureCenter client={connected} title="Platform tools" description="Additional operations, finance, marketing, risk and reporting workflows." base="/tools" modules={modules} renderIcon={icon=><AdminIcon name={icon as IconName}/>} homeLinks={[{to:'/orders',label:'Orders'},{to:'/settings',label:'Platform settings'}]}/>;
 }

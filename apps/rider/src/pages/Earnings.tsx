@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CONNECTED, connected } from '../services/connected';
-import { Empty, ResponsiveTable, useToast } from '@swad/ui';
+import { Empty, ResponsiveTable, useToast,useServerPage,ServerPageControls } from '@swad/ui';
 import { DEFAULT_RATE_CARD as RC, inr, longDate, nextWeeklyPayout } from '@swad/shared';
 import { riderStats, useRider } from '../store/useRiderStore';
 import { RiderHeading, RiderMetric, RiderSection } from '../components/RiderUI';
@@ -10,7 +10,8 @@ export default function Earnings() {
   const s=useRider();
   const toast=useToast();
   const t=riderStats(s);
-  const done=s.orders.filter(o=>o.st==='done').slice().reverse();
+  const remote=useServerPage<typeof s.orders[number]>(connected,'/rider/deliveries/page',{history:'done'});
+  const done=CONNECTED?remote.items:s.orders.filter(o=>o.st==='done').slice().reverse();
 
   return <>
     <RiderHeading title="Earnings" description="Review delivery pay, payout schedule and cash collected."/>
@@ -19,15 +20,16 @@ export default function Earnings() {
       <RiderMetric label="Today" value={inr(t.today)} hint={`${t.n} deliveries`} icon="money" tone="positive"/>
       <RiderMetric label="This week" value={inr(t.week)} hint={`Next payout: ${longDate(nextWeeklyPayout())}`} icon="bank"/>
       <RiderMetric label="Cash in hand" value={inr(s.cash)} icon="wallet" tone={s.cash?'warning':'neutral'} hint={
-        <button className="btn alt sm" disabled={CONNECTED||!s.cash} onClick={()=>toast(s.deposit())}><RiderIcon name="wallet"/> {CONNECTED?"Cash collection by admin":"Deposit cash"}</button>
+        CONNECTED?<Link className="btn alt sm" to="/tools/cash">Submit collection receipt</Link>:<button className="btn alt sm" disabled={!s.cash} onClick={()=>toast(s.deposit())}><RiderIcon name="wallet"/> Deposit cash</button>
       }/>
     </section>
     <div className="rider-earnings-grid">
       <section className="card rider-panel rider-earnings-history">
-        <RiderSection title="Per delivery" icon="deliveries" description={`${done.length} completed deliveries`}/>
+        <RiderSection title="Per delivery" icon="deliveries" description={`${CONNECTED?(remote.counts.done??0):done.length} completed deliveries`}/>
         {done.length?<div className="rider-table"><ResponsiveTable head={['Order','Base','Distance','Peak','Tip','Total']}>
           {done.map(o=><tr key={o.id}><td><b>#{o.id}</b></td><td>{inr(o.pay.b)}</td><td>{inr(o.pay.d)}</td><td>{inr(o.pay.p)}</td><td>{inr(o.pay.tip)}</td><td><b className="rider-money">{inr(o.pay.t)}</b></td></tr>)}
         </ResponsiveTable></div>:<Empty>Completed deliveries appear here with a full breakdown.</Empty>}
+        <ServerPageControls page={remote.controls} count={done.length} noun="deliveries"/>
       </section>
       <section className="card rider-panel rider-rate">
         <RiderSection title="Rate card" icon="wallet"/>

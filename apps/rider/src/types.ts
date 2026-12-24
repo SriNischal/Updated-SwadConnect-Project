@@ -44,6 +44,7 @@ export interface Ticket {
 }
 
 export interface RiderData {
+  earningsSummary?:{today:number;week:number;n:number}|null;
   theme: Theme;
   signedOut: boolean;
   online: boolean;

@@ -10,6 +10,27 @@ All four React/Vite/TypeScript apps now share the FastAPI + PostgreSQL backend. 
 | Customer | apps/customer | http://localhost:5184 |
 | Shared API | backend | http://localhost:8000/docs |
 
+## Phase 3 connected business workflows
+
+Adds live scheduled bookings, private group carts, non-cash points and referrals, location-aware paginated discovery, partner stock counts, admin delivery rules and independently reviewed COD receipts. Upgrade the existing database in place; keep the background worker running for scheduled bookings. See [Phase 3 implementation and Windows upgrade guide](docs/phase3-business-workflows.md). Cloud infrastructure and regulated financial services are still separate work.
+
+## Phase 1 backend optimization
+
+Screen-specific reads and cursor-paginated lists are now used in all four connected apps. See [Phase 1 implementation and upgrade report](docs/phase1-backend-optimization.md) for the exact coverage, test results and remaining pilot work.
+
+## Scaling upgrade (existing PostgreSQL users)
+
+**Already running the PostgreSQL edition?** Follow [the scaling upgrade guide](docs/scaling.md) to preserve your existing database and login accounts, enable Redis/PostGIS, and run the background worker. Do not initialize a second database or re-import SQLite.
+
+## Automatic and shared partner/customer photos
+
+Dishes with no supplied photo automatically receive a labelled matching illustration (or neutral placeholder). Manual additions, CSV imports and existing image-less dishes are supported in connected mode. See [automatic dish photos and upgrade instructions](docs/automatic-dish-photos.md).
+
+Upload dish photos in Partner → Menu and a cover/logo in Partner → Restaurant profile.
+Saved photos are stored in the shared PostgreSQL backend and used by the customer
+catalogue. For upgrading your current installation, see
+[shared catalogue photo setup](docs/catalogue-photos.md).
+
 ## Quick start (Windows)
 
 1. Install Python 3.11+, Node.js 20+ and PostgreSQL 16 or newer. Create a database and dedicated user as described in [PostgreSQL setup and migration](docs/postgresql-migration.md).
@@ -35,7 +56,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-5. Open the four URLs above. Create partner, rider and customer accounts in their respective apps, and log in to admin using the account you created. The apps refresh every three seconds. See [Connected backend guide](docs/connected-backend.md) for the complete workflow.
+5. Open the four URLs above. Create partner, rider and customer accounts in their respective apps, and log in to admin using the account you created. The apps receive live change hints and periodically reconcile or fall back to polling. See [Connected backend guide](docs/connected-backend.md) for the complete workflow.
 
 For all builds: `npm.cmd run typecheck`, `npm.cmd run build`. To run only one app: `npm.cmd run dev:customer` (or :admin, :partner, :rider). Do not turn off the backend during connected-mode use.
 

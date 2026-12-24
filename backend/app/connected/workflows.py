@@ -124,10 +124,9 @@ def result_for(db,u,role,module,rid,v):
             # Physical collection still requires explicit admin confirmation.
     if role=="admin":
         if module=="zones":
-            st=settings(db); name=text(v["zone"],100,True)
-            st["zones"][name]=v["open"]
-            db.execute("UPDATE platform_settings SET data=? WHERE id=1",(dump(st),))
-            return "applied","Zone availability saved. City boundaries/radius and zone-specific minimum are not yet enforced."
+            from .phase3 import save_zone
+            save_zone(db,u,v["city"],v["zone"],v["open"],v["radius"],v["minimum"])
+            return "applied","City-specific zone, radius and minimum saved. Checkout enforces them along with existing global rules."
         if module=="campaigns":
             code=v["code"].upper()
             if not re.fullmatch(r"[A-Z0-9_-]{3,30}",code) or code in ("SWAD50","FEAST60","UPI25"):fail("Choose a new coupon code (3–30 letters, digits or hyphens)")

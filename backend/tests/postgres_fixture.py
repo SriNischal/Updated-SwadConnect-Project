@@ -12,7 +12,7 @@ from psycopg.conninfo import make_conninfo
 from app.connected import db, api
 
 @contextmanager
-def isolated_postgres():
+def isolated_postgres(include_public=False):
     url=os.environ.get("SWAD_TEST_DATABASE_URL")
     if not url:raise unittest.SkipTest("Set SWAD_TEST_DATABASE_URL to an expendable PostgreSQL test database")
     schema="swad_test_"+uuid.uuid4().hex
@@ -22,7 +22,7 @@ def isolated_postgres():
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 # Separate key for every test, and isolate connection pools + rate-limit state.
-                test_dsn=make_conninfo(url,options="-c search_path="+schema)
+                test_dsn=make_conninfo(url,options="-c search_path="+schema+(",public" if include_public else ""))
                 with patch.dict(os.environ,{"SWAD_DATABASE_URL":test_dsn,"SWAD_HANDOVER_KEY_FILE":str(Path(tmp)/"handover.key"),"SWAD_HANDOVER_SECRET":""}):
                     db.shutdown();api._limit.clear()
                     try:

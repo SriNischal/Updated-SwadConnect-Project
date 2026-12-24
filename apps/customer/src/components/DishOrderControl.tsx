@@ -4,7 +4,7 @@ import { inr } from '@swad/shared';
 import { restaurantById } from '../data/catalog';
 import { useCustomer } from '../store/useCustomerStore';
 import type { Dish, Restaurant } from '../types';
-import { Img, VegMark } from './Bits';
+import { Img, VegMark, PhotoLabel } from './Bits';
 import { Icon } from './Icon';
 
 type Opts = { variant?: [string, number]; addons?: [string, number][] };
@@ -94,7 +94,7 @@ export function CustomizeModal({ dish, onClose, onAdd }: { dish: Dish; onClose: 
         </button>
       }
     >
-      <div className="customize-preview"><Img src={dish.img} alt=""/><div><div className="customize-diet"><VegMark diet={dish.diet}/><b>{dish.name}</b></div><p className="m">{dish.desc}</p></div></div>
+      <div className="customize-preview"><Img src={dish.img} alt=""/><div><div className="customize-diet"><VegMark diet={dish.diet}/><b>{dish.name}</b></div><p className="m">{dish.desc}</p><PhotoLabel source={dish.imageSource}/></div></div>
       {dish.variants && (
         <>
           <div className="lab" style={{ margin: '0.25rem 0 0.5rem' }}>

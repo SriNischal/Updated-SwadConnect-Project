@@ -36,6 +36,8 @@ export interface Customer {
 export interface Order {
   id: number;
   cust: string;
+  restaurantName?: string;
+  riderName?: string|null;
   rest: number;
   rider: number | null;
   st: OrderStatus;
@@ -87,6 +89,8 @@ export interface LogEntry {
 }
 
 export interface AdminData {
+  pendingCounts?:{restaurants:number;riders:number;tickets:number;unassigned:number};
+  dashboard?:{total:number;today:number;live:number;cancelled:number;gmv:number;commission:number;online:number;verified:number;hours:number[]};
   theme: Theme;
   signedOut: boolean;
   set: PlatformSettings;

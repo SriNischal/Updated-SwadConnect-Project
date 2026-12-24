@@ -43,7 +43,7 @@ export default function Layout() {
           <Link to="/account">Account</Link>
           <Link to="/orders">Orders</Link>
           <Link to="/account#addresses">Saved addresses</Link>
-          <span className="footer-note">{CONNECTED?"Shared catalogue · restaurant supplied information":"Demo catalogue · illustrative food photos"}</span>
+          <span className="footer-note">{CONNECTED?"Shared catalogue · restaurant photos and labelled illustrations":"Demo catalogue · illustrative food photos"}</span>
         </footer>
       </div>
       {hasCart && <CartBar />}

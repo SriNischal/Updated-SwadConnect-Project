@@ -1,0 +1,23 @@
+SwadConnect — Shared catalogue photo update
+Base: Scaling Foundation project.
+
+- Partner: high-quality bounded JPEG/PNG/WebP selection, preview, replace/remove, and
+  server-confirmed dish save. Cover and logo file uploads (URL option preserved).
+- Backend: additive migration 004, scoped photo references, real raster validation and
+  metadata removal, compact customer catalogue image URLs, shared storage and public
+  image retrieval. No changes to existing restaurant approval or order logic.
+- Customer: shared API image resolution on all photo components; cover/dish/logo
+  fallback for storefront, optional logo on restaurant detail.
+- Existing PostgreSQL database, accounts, menus, orders and old image references remain.
+- New images are public catalogue photos, not private verification attachments.
+- New dependency: Pillow. Restart with existing backend/.env after installing requirements.
+- See docs/catalogue-photos.md for Windows upgrade, verification and scaling limitations.
+
+Verification:
+- All four frontend TypeScript checks and production builds passed.
+- Real PostgreSQL 16 isolated integration suite: 19 passed, 2 skipped (optional
+  Redis/PostGIS services not enabled in the test environment).
+- Chromium 390px mobile smoke test with the running React/Vite and FastAPI apps:
+  uploaded dish appears in restaurant card, menu, suggestions, budget and protein
+  sections; replacement, restaurant cover and logo update; no horizontal overflow
+  on tested screens or browser page errors.

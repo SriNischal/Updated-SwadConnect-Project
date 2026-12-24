@@ -658,3 +658,7 @@ html { scroll-padding-bottom: calc(var(--nav-space) + var(--cart-space) + var(--
   .quick-filters .sort-inline select {width:0;}
   .quick-filters .chip {flex:0 1 auto;}
 }
+
+.restaurant-brand-title { display:flex; align-items:center; gap:.75rem; min-width:0; }
+.restaurant-brand-title > div:last-child { min-width:0; }
+.restaurant-brand-logo { width:clamp(2.5rem, 8vw, 3.8rem); height:clamp(2.5rem, 8vw, 3.8rem); border:1px solid var(--line); object-fit:cover; border-radius:.75rem; flex:none; }

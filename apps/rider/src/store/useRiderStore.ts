@@ -41,9 +41,9 @@ export function riderStats(s: RiderData) {
   const week = done.filter((o) => Date.now() - o.at < 7 * DAY);
   const mins = s.mins + (s.online ? (Date.now() - s.since) / MINUTE : 0);
   return {
-    today: today.reduce((a, o) => a + o.pay.t, 0),
-    week: week.reduce((a, o) => a + o.pay.t, 0),
-    n: today.length,
+    today: s.earningsSummary?.today??today.reduce((a, o) => a + o.pay.t, 0),
+    week: s.earningsSummary?.week??week.reduce((a, o) => a + o.pay.t, 0),
+    n: s.earningsSummary?.n??today.length,
     hrs: (mins / 60).toFixed(1),
     active: activeDelivery(s),
     requests: s.orders.filter((o) => o.st === 'req'),

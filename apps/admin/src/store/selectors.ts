@@ -15,7 +15,7 @@ export const ORDER_LABEL: Record<OrderStatus, string> = {
 export const statusTone = (s: string): Tone =>
   ['delivered', 'approved', 'verified', 'resolved'].includes(s) ? 'ok' : ['rejected', 'cancelled', 'suspended'].includes(s) ? 'bad' : 'warn';
 
-export const pendingCounts = (s: AdminData) => ({
+export const pendingCounts = (s: AdminData) => s.pendingCounts??({
   restaurants: s.rests.filter((r) => r.status === 'pending').length,
   riders: s.riders.filter((r) => r.kyc === 'pending').length,
   tickets: s.tickets.filter((t) => t.st === 'open').length,

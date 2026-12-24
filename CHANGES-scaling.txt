@@ -1,0 +1,41 @@
+SWADCONNECT — SCALING FOUNDATION
+
+Baseline: SwadConnect PostgreSQL edition. Existing four apps, authentication, business
+logic, provider integrations and PostgreSQL data retained; no demo database shipped.
+
+Implemented:
+- Optional Redis public catalogue cache, short TTL, capped payload, fail-open.
+- Optional PostGIS geography expression GiST index, indexed radius filtering,
+  nearest-first pagination; SQL spherical fallback when extension disabled.
+- Six independently role-scoped keyset page endpoints (max 100 results).
+- Admin Orders UI paginates and filters from the server; legacy contracts retained.
+- Composite indexes, batched public/role-specific projections, database aggregation,
+  and city filtering before rider request limit; direct dashboard counts.
+- Committed database events, scoped bearer-authenticated WebSockets, automatic
+  reconnect, coalesced refresh and fallback polling on all four frontend apps.
+- Customer tracking change hints with authorized HTTP reads.
+- Durable PostgreSQL background_jobs queue with independent housekeeping worker,
+  leases, fenced completion, retries, dead status and admin status endpoint.
+- Docker Redis/worker services, optional full-service CI configuration and tests.
+
+Setup: docs/scaling.md. Back up existing PostgreSQL DB; retain working backend/.env
+and handover key. New migrations 003 and optional 100 are additive; ordinary index
+creation can lock writes during initial upgrade. Do not re-run SQLite import on your
+current PostgreSQL DB.
+
+Verification performed in this workspace:
+- Original + new integration suite: 17 passed, 1 PostGIS test skipped; additional
+  Redis fail-open test passed in a separate execution (18 passed total).
+- Real isolated PostgreSQL 16 server and real Redis 6.2 server; no production data.
+- PostGIS package was not available locally, so its real-extension integration
+  test is included and CI configured but this path was not executed here.
+- All four TypeScript checks and production builds checked.
+- No 20 million-user benchmark, actual Windows installation, real-device browser
+  UI test, live provider calls or CI run performed.
+- Backend tests reported dependency deprecation warnings, not failures.
+
+Limitations: compatibility whole-state snapshots remain and may be expensive at
+large volumes. Public cache may be briefly stale; checkout reads current SQL data.
+Wallet/settlement/payment semantics unchanged. Background worker handles
+housekeeping; existing notification provider worker remains separately configurable.
+No claim of production availability or verified capacity.

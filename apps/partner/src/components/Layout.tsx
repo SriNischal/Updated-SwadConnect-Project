@@ -51,7 +51,7 @@ function PartnerShell() {
   useEffect(()=>{window.scrollTo(0,0);setMore(false);setAccount(false);},[pathname]);
 
   const current=items.find(item=>(item.to===pathname||(item.to!=="/"&&pathname.startsWith(item.to+"/"))));
-  const jobs=s.orders.filter(o=>o.st==='placed').length;
+  const jobs=s.newOrderCount??s.orders.filter(o=>o.st==='placed').length;
   const initials=s.p.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || 'R';
   const otherActive=items.slice(3).some(item=>(item.to===pathname||(item.to!=="/"&&pathname.startsWith(item.to+"/"))));
   const next=s.theme==='dark'?'light':'dark';

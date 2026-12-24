@@ -1,4 +1,7 @@
-import { CONNECTED } from '../services/connected';
+import { Link } from 'react-router-dom';
+import type { Rider } from '../types';
+import {useServerPage,ServerPageControls} from '@swad/ui';
+import { CONNECTED,connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, useToast } from '@swad/ui';
 import { inr } from '@swad/shared';
@@ -13,12 +16,13 @@ export default function Riders() {
   const toast = useToast();
   const [tab, setTab] = useState<RiderKyc>('pending');
   const [query,setQuery]=useState('');
-  const list=s.riders.filter(r=>r.kyc===tab&&(r.n+' '+r.veh).toLowerCase().includes(query.trim().toLowerCase()));
-  const count = (v: RiderKyc) => s.riders.filter((r) => r.kyc === v).length;
+  const remote=useServerPage<Rider>(connected,"/admin/riders/page",{status:tab,q:query.trim()||undefined});
+  const list=CONNECTED?remote.items:s.riders.filter(r=>r.kyc===tab&&(r.n+' '+r.veh).toLowerCase().includes(query.trim().toLowerCase()));
+  const count = (v: RiderKyc) => CONNECTED?(remote.counts[v]??0):s.riders.filter((r) => r.kyc === v).length;
 
   return (
     <>
-      <PageHeader title="Riders" description="Review verification, rider availability and cash collection."/>
+      <PageHeader title="Riders" description="Review verification, rider availability and cash collection."/><div className="sc-feature-actions"><Link className="btn alt sm" to="/tools/cash-reconciliation">COD reconciliation</Link></div>
       <section className="card admin-list-panel">
         <div className="admin-list-toolbar">
         <Filters label="Rider status"
@@ -31,7 +35,7 @@ export default function Riders() {
           ]}
         />
         <SearchField label="Search riders" value={query} onChange={setQuery} placeholder="Search rider or vehicle"/>
-        <ListSummary count={list.length} total={count(tab)} noun="riders in this status"/>
+        {!CONNECTED&&<ListSummary count={list.length} total={count(tab)} noun="riders in this status"/>}
         </div>
         {list.length ? (
           <Table head={['Rider', 'Vehicle', 'Documents', 'Online', 'Deliveries', 'Cash held', '']}>
@@ -82,8 +86,9 @@ export default function Riders() {
             ))}
           </Table>
         ) : (
-          <Empty>No matching records in this status.</Empty>
+          <Empty>{remote.controls.loading?"Loading records…":"No matching records in this status."}</Empty>
         )}
+        <ServerPageControls page={remote.controls} count={list.length} noun="riders"/>
       </section>
     </>
   );

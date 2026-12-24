@@ -65,7 +65,7 @@ def identifier(value):
 def image(value):
     value=text(value, 2_000_000)
     if not value: return ""
-    if re.match(r"^(https?://[^\s]+|/(?:api/v1/)?food/[a-z0-9-]+\.webp|data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+)$",value): return value
+    if re.match(r"^(https?://[^\s]+|/api/v1/catalogue-images/[a-f0-9]{32}|/(?:api/v1/)?food/[a-z0-9-]+\.webp|data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+)$",value): return value
     fail("Use a valid HTTP(S) image URL or PNG/JPEG/WebP image")
 
 

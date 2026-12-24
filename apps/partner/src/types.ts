@@ -1,4 +1,4 @@
-import type { OrderStatus, Theme } from '@swad/shared';
+import type { OrderStatus, Theme, CatalogueImageSource } from '@swad/shared';
 
 export interface PartnerOrder {
   id: number;
@@ -26,7 +26,9 @@ export interface Dish {
   best: boolean;
   on: boolean;
   desc?: string;
-  img?: string; // data URL in the prototype; an uploaded file URL later
+  img?: string; // catalogue photo reference, legacy image URL or unsaved data URL
+  displayImg?: string; // server-selected photo; never persisted as an upload
+  imageSource?: CatalogueImageSource;
   from?: string;
   to?: string;
   variants?: string; // "Half, 150" per line
@@ -104,6 +106,8 @@ export interface RestaurantProfile {
 }
 
 export interface PartnerData {
+  newOrderCount?:number;
+  overviewStats?:{today:number;week:number;del:number;placed:number;live:number;newc:number;acc:number;canc:number;prep:number|null;aov:number;rating:string;delivered:number;reviewCount:number;dishCount:number}|null;
   theme: Theme;
   signedOut: boolean;
   approved: boolean;

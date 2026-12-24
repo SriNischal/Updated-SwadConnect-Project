@@ -1,3 +1,6 @@
+import {CONNECTED,connected} from '../services/connected';
+import type {Ticket} from '../types';
+import {useServerPage,ServerPageControls} from '@swad/ui';
 import { useState } from 'react';
 import { Badge, Empty, Modal, useToast } from '@swad/ui';
 import { ago } from '@swad/shared';
@@ -13,8 +16,9 @@ export default function Support() {
   const [text, setText] = useState('');
   const [replyError,setReplyError]=useState('');
   const [query,setQuery]=useState('');
-  const list=s.tickets.filter(t=>t.st===tab&&[t.name,t.who,t.msg,t.reply??''].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-  const replying=s.tickets.find(t=>t.id===replyId);
+  const remote=useServerPage<Ticket>(connected,"/admin/tickets/page",{status:tab,q:query.trim()||undefined});
+  const list=CONNECTED?remote.items:s.tickets.filter(t=>t.st===tab&&[t.name,t.who,t.msg,t.reply??''].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const replying=list.find(t=>t.id===replyId);
 
   const send = () => {
     if (!text.trim() || replyId === null) {setReplyError('Write a reply');return;}
@@ -34,12 +38,12 @@ export default function Support() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'open', label: 'Open', count: s.tickets.filter((t) => t.st === 'open').length },
-            { value: 'resolved', label: 'Resolved', count: s.tickets.filter((t) => t.st === 'resolved').length },
+            { value: 'open', label: 'Open', count: CONNECTED?(remote.counts.open??0):s.tickets.filter((t) => t.st === 'open').length },
+            { value: 'resolved', label: 'Resolved', count: CONNECTED?(remote.counts.resolved??0):s.tickets.filter((t) => t.st === 'resolved').length },
           ]}
         />
         <SearchField label="Search tickets" value={query} onChange={setQuery} placeholder="Name, message or requester"/>
-        <ListSummary count={list.length} total={s.tickets.filter(t=>t.st===tab).length} noun="tickets in this status"/>
+        {!CONNECTED&&<ListSummary count={list.length} total={s.tickets.filter(t=>t.st===tab).length} noun="tickets in this status"/>}
         </div>
         {list.length ? <div className="ticket-grid">
           {list.map(t=><article className="admin-ticket" key={t.id}>
@@ -51,7 +55,8 @@ export default function Support() {
               <button className="btn go sm" onClick={()=>{s.resolveTicket(t.id);toast('Resolved');}}><AdminIcon name="check"/> Resolve</button>
             </div>}
           </article>)}
-        </div>:<Empty>No matching tickets.</Empty>}
+        </div>:<Empty>{remote.controls.loading?"Loading tickets…":"No matching tickets."}</Empty>}
+        <ServerPageControls page={remote.controls} count={list.length} noun="tickets"/>
       </section>
       {replyId !== null && (
         <Modal

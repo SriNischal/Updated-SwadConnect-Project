@@ -115,7 +115,7 @@ The real isolated PostgreSQL 16 test suite covers registration/authorization, re
 
 ## 5. Scaling toward 20 million registered users
 
-This migration is a foundation, not a proof of 20-million-user capacity. The current /state endpoints return role-scoped **whole snapshots** and the four web apps poll them every three seconds. At high user counts these are major read/serialization bottlenecks even on PostgreSQL. The database also stores many domain JSON documents as text. SERIALIZABLE conflict handling may need operation-specific locking and safe bounded retries to meet production latency goals.
+This migration is a foundation, not a proof of 20-million-user capacity. The current /state endpoints return role-scoped **whole snapshots** and the four web apps use WebSocket hints and periodic reconciliation (see [scaling guide](scaling.md)). At high user counts these are major read/serialization bottlenecks even on PostgreSQL. The database also stores many domain JSON documents as text. SERIALIZABLE conflict handling may need operation-specific locking and safe bounded retries to meet production latency goals.
 
 Next improvements before commercial deployment:
 - Paginated, incremental order/admin endpoints; server-side geo-filtered catalogue and indexes, PostGIS; Redis caching and live rider location ingestion.

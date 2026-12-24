@@ -323,3 +323,7 @@ body { font-family:var(--body); line-height:1.48; }
 
 /* Account tools entry retains the compact customer page spacing. */
 .account-page > .sc-feature-tile{margin-bottom:var(--space);align-items:center}
+
+/* Provenance for illustrative food images: never present them as merchant photos. */
+.catalogue-photo-label { display:block; max-width:100%; color:var(--mute); font-size:.76rem; line-height:1.25; overflow-wrap:anywhere; }
+.catalogue-photo-label.on-photo { position:absolute; inset:auto auto .28rem .28rem; max-width:calc(100% - .56rem); z-index:1; background:#151515e6; color:#fff; padding:.2rem .35rem; border-radius:.3rem; pointer-events:none; font-size:.72rem; }

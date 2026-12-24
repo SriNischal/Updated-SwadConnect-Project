@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from .domain import *
 from .actions import *
 from .security import actor, session, verify_password, token_hash, create_user
+from .dish_images import dish_photo
 
 router=APIRouter()
 bearer=Depends(HTTPBearer(auto_error=False))
@@ -32,6 +33,7 @@ class Login(BaseModel):
 class Command(BaseModel):
     args: list[Any]=Field(default_factory=list,max_length=6)
     restaurant_id: int|None=None
+    return_state: bool=True
 
 
 def provision(db,u,restaurant_name=""):
@@ -131,7 +133,7 @@ def order_create(body:dict,request:Request):
 def orders_list(request:Request):
     with transaction() as db:
         u=actor(db,request,"customer")
-        return [customer_order(db,r) for r in rows(db,"SELECT * FROM orders WHERE customer_id=? ORDER BY id DESC",(u["id"],))]
+        return customer_orders_batch(db,rows(db,"SELECT * FROM orders WHERE customer_id=? ORDER BY id DESC",(u["id"],)))
 
 
 @router.get("/customer/orders/{order_id}",tags=["Checkout"],dependencies=[bearer])
@@ -166,9 +168,9 @@ def command(role:Role,action:str,body:Command,request:Request):
         else:result=customer_action(db,u,action,body.args)
         if isinstance(result,dict) and result.get("error"):
             error=result["error"];state=None
-        else:state=snapshot(db,u,role,selected)
+        else:state=snapshot(db,u,role,selected) if body.return_state else None
     if error:fail(error,409)
-    return {"state":state,"result":result}
+    return {"state":state,"result":result,"restaurantId":selected if role=="partner" else None}
 
 
 # Conventional collection paths useful for API consumers; the UI uses /state.
@@ -181,20 +183,41 @@ def admin_restaurants(request:Request):
 @router.get("/admin/orders",tags=["Admin"],dependencies=[bearer])
 def admin_orders(request:Request):
     with transaction() as db:
-        u=actor(db,request,"admin");return snapshot(db,u,"admin")["orders"]
+        actor(db,request,"admin");return admin_orders_batch(db,rows(db,"SELECT * FROM orders ORDER BY id DESC"))
 
 
 @router.get("/admin/dashboard",tags=["Admin"],dependencies=[bearer])
 def admin_dashboard(request:Request):
     with transaction() as db:
-        u=actor(db,request,"admin");s=snapshot(db,u,"admin")
-        return dict(orders=len(s["orders"]),restaurants=len(s["rests"]),riders=len(s["riders"]),customers=len(s["custs"]),activeOrders=sum(o["st"] not in CLOSED for o in s["orders"]))
+        actor(db,request,"admin")
+        return one(db,"""SELECT (SELECT count(*) FROM orders) AS orders,
+            (SELECT count(*) FROM restaurants) AS restaurants,
+            (SELECT count(*) FROM rider_profiles) AS riders,
+            (SELECT count(*) FROM users WHERE role='customer') AS customers,
+            (SELECT count(*) FROM orders WHERE status NOT IN ('delivered','cancelled','rejected')) AS "activeOrders" """)
 
 
 @router.get("/partner/orders",tags=["Partner"],dependencies=[bearer])
 def partner_orders(request:Request,restaurant_id:int|None=None):
     with transaction() as db:
-        u=actor(db,request,"partner");return snapshot(db,u,"partner",restaurant_id)["orders"]
+        u=actor(db,request,"partner");r=own_restaurant(db,u,restaurant_id);return partner_orders_batch(db,rows(db,"SELECT * FROM orders WHERE restaurant_id=? ORDER BY id",(r["id"],)))
+
+
+class DishPhotoPreview(BaseModel):
+    name: str=Field(default="",max_length=150)
+    section: str=Field(default="",max_length=100)
+    veg: bool=False
+
+
+class PhotoPreviewBatch(BaseModel):
+    dishes: list[DishPhotoPreview]=Field(max_length=500)
+
+
+@router.post("/partner/menu/photo-matches",tags=["Partner"],dependencies=[bearer])
+def preview_dish_photos(body:PhotoPreviewBatch,request:Request):
+    with transaction() as db:
+        actor(db,request,"partner")
+    return {"items":[dish_photo({"n":d.name,"sec":d.section,"veg":d.veg}) for d in body.dishes]}
 
 
 @router.get("/partner/menu/dishes",tags=["Partner"],dependencies=[bearer])

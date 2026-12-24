@@ -60,7 +60,10 @@ export function LiveOrderTracking({client,orderId,browserKey}:{client:ConnectedC
    if(!t.location){setRoute(null);setRouteError('');}
    else if(t.routeEnabled&&Date.now()-lastRoute.current>45000){lastRoute.current=Date.now();try{const r=await client.request<RouteData>('/tracking/'+orderId+'/route');if(active){setRoute(r);setRouteError('');}}catch(e){if(active){setRoute(null);setRouteError(e instanceof Error?e.message:'Route unavailable');}}}
   }catch(e){if(active){setData(null);setRoute(null);setError(e instanceof Error?e.message:'Tracking unavailable');}}finally{running=false;}};
-  void tick();const timer=window.setInterval(()=>void tick(),5000);return()=>{active=false;clearInterval(timer);};
+  void tick();let lastTick=Date.now();
+  const stop=client.subscribeEvents(event=>{if(event==='tracking_changed'||event==='state_changed'){lastTick=Date.now();void tick();}});
+  const timer=window.setInterval(()=>{if(Date.now()-lastTick>=(client.role==='customer'&&client.realtimeConnected?15000:5000)){lastTick=Date.now();void tick();}},1000);
+  return()=>{active=false;clearInterval(timer);stop();};
  },[client,orderId]);
  const closed=data&&['cancelled','rejected','delivered'].includes(data.status);
  return <section className="sc-feature-panel"><div className="head"><h2>Live delivery tracking</h2><span className="tag">{data?.location?'GPS shared':closed?'Delivery closed':'Waiting for location'}</span></div>

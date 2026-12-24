@@ -4,6 +4,9 @@ import { knownLocality } from './locations';
 
 /** Static catalogue. Later: GET /customer/restaurants?city=… and GET /customer/restaurants/:id */
 
+// Only public zone rules for the active connected city are stored here.
+export const DELIVERY_ZONES:{area:string;enabled:boolean;radius:number;minimum:number}[]=[];
+export const LEGACY_CLOSED_ZONES:string[]=[];
 export const CITIES: City[] = [
   { name: 'Delhi NCR', popular: ['Chole bhature', 'Butter chicken', 'Momos'] },
   { name: 'Hyderabad', popular: ['Dum biryani', 'Haleem', 'Irani chai'] },

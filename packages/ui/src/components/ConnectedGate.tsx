@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { ConnectedClient, ServerState } from '@swad/shared';
 import { ToastContext, useToast } from './Toast';
 import { Modal } from './Modal';
@@ -14,6 +15,8 @@ export function ConnectedGate({client,apply,reset,children}:Props){
 }
 function ActiveGate({client,apply,reset,children}:Props){
   const toast=useToast();
+  const {pathname}=useLocation();
+  const [loadedPath,setLoadedPath]=useState('');
   const [signed,setSigned]=useState(client.signedIn);
   const [ready,setReady]=useState(false);
   const [register,setRegister]=useState(false);
@@ -32,17 +35,37 @@ function ActiveGate({client,apply,reset,children}:Props){
   const feedback=(message:string,failed:boolean)=>{setStatus(message);setError(failed);if(failed||message==='Saved to SwadConnect')toast(message);};
   useEffect(()=>{
     client.setHandlers((s,initial)=>{
-      apply(s,initial);setReady(true);setSigned(true);
+      apply(s,initial);setLoadedPath(client.viewPath);setReady(true);setSigned(true);
       if(Array.isArray(s.restaurants))setShops(s.restaurants as Shop[]);
       if(typeof s.restaurantId==='number')setActive(s.restaurantId);
       if(initial)setEpoch(v=>v+1);
     },()=>{reset();setReady(false);setShops([]);setActive(undefined);setStatus('');},feedback,()=>{setSigned(client.signedIn);setReady(false);});
-    let disposed=false;
-    const tick=()=>client.refresh().then(()=>{if(!disposed&&client.signedIn&&!client.busy)setStatus(v=>v.startsWith('Connection lost')?'Connected':v);}).catch(e=>{if(!disposed&&client.signedIn)feedback('Connection lost — '+(e instanceof Error?e.message:'check the backend'),true);});
+    let disposed=false,dirty=true,running=false,last=0;
+    let lastErrorAt=0;
+    let debounce:number|undefined;
+    const tick=async()=>{
+      if(disposed||running||!client.signedIn||client.busy)return;
+      if(!dirty&&Date.now()-last<(document.visibilityState==='hidden'?120000:client.realtimeConnected?30000:5000))return;
+      running=true;dirty=false;last=Date.now();
+      try{await client.refresh();last=Date.now();if(!disposed&&client.signedIn&&!client.busy)setStatus(v=>v.startsWith('Connection lost')?'Connected':v);}
+      catch(e){if(!disposed&&client.signedIn&&Date.now()-lastErrorAt>15000){lastErrorAt=Date.now();feedback('Connection lost — '+(e instanceof Error?e.message:'check the backend'),true);}}
+      finally{running=false;}
+    };
+    const stopEvents=client.subscribeEvents(event=>{
+      if(event!=='state_changed')return;
+      dirty=true;
+      if(debounce===undefined)debounce=window.setTimeout(()=>{debounce=undefined;void tick();},500+Math.random()*400);
+    });
+    const stopRealtime=client.startRealtime();
     void tick();
-    const timer=window.setInterval(tick,3000);
-    return ()=>{disposed=true;clearInterval(timer);};
+    const timer=window.setInterval(()=>void tick(),1000);
+    return ()=>{disposed=true;clearInterval(timer);if(debounce!==undefined)clearTimeout(debounce);stopEvents();stopRealtime();};
   },[client,apply,reset]);
+  useEffect(()=>{
+    if(client.viewPath===pathname)return;
+    client.setView(pathname);
+    if(client.signedIn)void client.refresh(true).catch(e=>feedback(String(e),true));
+  },[pathname,client]);
   const submit=async()=>{
     setBusy(true);setStatus('');setError(false);
     try{
@@ -69,9 +92,10 @@ function ActiveGate({client,apply,reset,children}:Props){
       {status&&<p role={error?'alert':'status'} style={{overflowWrap:'anywhere',color:error?'var(--bad)':'var(--mute)'}}>{status}</p>}
     </section>
   </main>;
+  if(loadedPath!==pathname)return <main className="card" style={{margin:'1rem',padding:'1rem'}}><p role="status">Loading this screen…</p>{error&&<p role="alert">{status}</p>}<button className="btn alt" onClick={()=>void client.refresh(true).catch(e=>feedback(String(e),true))}>Retry</button> <button className="btn alt" onClick={()=>void client.signOut()}>Sign out</button></main>;
   return <>
     <div className="connected-bar" aria-label="Server connection" style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:'.45rem',padding:'.45rem max(.75rem,env(safe-area-inset-left))',background:'var(--panel2)',borderBottom:'1px solid var(--line)',fontSize:'.8rem',overflowWrap:'anywhere'}}>
-      <span role={error?'alert':'status'} style={{color:error?'var(--bad)':'var(--mute)'}}>{status||'Connected · updates every 3 seconds'}</span>
+      <span role={error?'alert':'status'} style={{color:error?'var(--bad)':'var(--mute)'}}>{status||'Connected · automatic updates'}</span>
       <div className="sc-feature-actions"><button className="btn alt sm" onClick={()=>setSecurityOpen(true)}>Account security</button><button className="btn alt sm" onClick={()=>setNotificationOpen(true)}>Notifications</button></div>
       {client.role==='partner'&&<div style={{display:'flex',gap:'.4rem',alignItems:'center',flexWrap:'wrap',minWidth:0}}>
         <label>Restaurant <select aria-label="Select restaurant" value={active??''} style={{width:'auto',maxWidth:'100%'}} disabled={client.busy} onChange={e=>void client.chooseRestaurant(+e.target.value).catch(()=>{})}>{shops.map(r=><option key={r.id} value={r.id}>{r.name} ({r.status})</option>)}</select></label>

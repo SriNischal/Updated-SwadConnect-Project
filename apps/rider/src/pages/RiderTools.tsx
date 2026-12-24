@@ -1,4 +1,4 @@
-import { FeatureCenter, choice, textField, numberField, checkField, noteField, type FeatureModule } from '@swad/ui';
+import { CashReconciliation, FeatureCenter, choice, textField, numberField, checkField, noteField, type FeatureModule } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { useRider, activeDelivery } from '../store/useRiderStore';
 import { CONNECTED, connected } from '../services/connected';
@@ -19,5 +19,6 @@ export default function RiderTools(){
     {id:'safety',category:'Profile & safety',title:'Safety & emergency',icon:'alert',description:'Review the emergency assistance workflow.',dependency:'Emergency contact management and a staffed emergency escalation service are required',notice:'This is not a live SOS service. In an emergency, contact local emergency services directly. Do not rely on this screen to dispatch assistance.',fields:[choice('issue','Sample safety issue',['Unsafe road condition','Vehicle problem','Accident or injury','Threat or harassment']),checkField('share','Allow sharing location during a future emergency request')],checklist:['Move to a safe place if possible.','Use your phone’s emergency calling functionality if urgent assistance is needed.','Report non-urgent delivery issues through the existing support screen.'],links:[{to:'/help',label:'Non-urgent rider support'}]},
     {id:'alerts',category:'Profile & safety',title:'Notification preferences',icon:'bell',description:'Preview notification and job alert settings.',dependency:'Push notifications, device registration and alert preference APIs are required',fields:[checkField('requests','New delivery requests',true),checkField('payout','Payout updates',true),checkField('incentive','Incentive alerts'),checkField('shift','Shift reminders',true)]}
   ];
+  if(CONNECTED)Object.assign(modules.find(m=>m.id==='cash')!,{description:'Submit collection receipts and track an administrator’s review.',dependency:undefined,fields:undefined,metrics:undefined,extra:<CashReconciliation client={connected} balance={s.cash}/>});
   return <FeatureCenter client={connected} title="Rider tools" description="Delivery assistance, earnings and safety options." base="/tools" modules={modules} renderIcon={icon=><RiderIcon name={icon as RiderIconName}/>} homeLinks={[{to:'/deliveries',label:'Deliveries'},{to:'/profile',label:'Profile'}]}/>;
 }

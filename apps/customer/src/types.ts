@@ -1,4 +1,4 @@
-import type { Theme } from '@swad/shared';
+import type { Theme, CatalogueImageSource } from '@swad/shared';
 
 export type Diet = 'veg' | 'egg' | 'nonveg';
 export type Lang = 'en' | 'hi' | 'te';
@@ -11,6 +11,7 @@ export interface Dish {
   diet: Diet;
   section: string;
   img?: string;
+  imageSource?: CatalogueImageSource;
   bestseller?: boolean;
   protein?: number; // grams per serving
   kcal?: number;
@@ -41,8 +42,11 @@ export interface Restaurant {
   costForTwo: number;
   eta: number;
   distanceKm: number;
+  distanceKnown?:boolean;
   coordinates?: Coordinates;
   img: string;
+  imageSource?: CatalogueImageSource | null;
+  logo?: string;
   offer?: string;
   pureVeg?: boolean;
   hasEgg?: boolean;
@@ -97,6 +101,8 @@ export interface Bill {
 export type TrackStage = 'placed' | 'preparing' | 'assigned' | 'picked' | 'arriving' | 'delivered';
 
 export interface CustomerOrder {
+  restaurantImage?:string;
+  restaurantImageSource?:CatalogueImageSource;
   id: number;
   restaurantId: string;
   restaurantName: string;
@@ -127,6 +133,8 @@ export interface Notification {
 }
 
 export interface CustomerData {
+  pastRestaurantIds?:string[];
+  foodPreference?:{diet:string;budget:number;allergens:boolean}|null;
   theme: Theme;
   lang: Lang;
   signedOut: boolean;

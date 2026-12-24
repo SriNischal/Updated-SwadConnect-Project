@@ -4,6 +4,7 @@ import { trackStage } from '../store/selectors';
 import { useCustomer } from '../store/useCustomerStore';
 import { CONNECTED, connected } from '../services/connected';
 import { Icon } from '../components/Icon';
+import { ScheduledBookings,SharedGroupCart,RewardPoints } from './Phase3Services';
 
 export default function Services(){
   const s=useCustomer();
@@ -23,5 +24,11 @@ export default function Services(){
     {id:'security',category:'Account & benefits',title:'Account & privacy',icon:'shield',description:'Review login, privacy and account management options.',dependency:'OTP, password reset, email verification, session management and account deletion APIs are required',fields:[choice('action','Account action',['Verify mobile number','Verify email','Change password','Manage signed-in devices','Request account deletion']),checkField('confirm','I understand this is a preview and no account change occurs',true)],notice:'Never enter your password or verification code here. Continue using the existing sign-in screen.',links:[{to:'/account',label:'Back to account'},{to:'/help',label:'Get account support'}]},
     {id:'diet',category:'Account & benefits',title:'Food preferences',icon:'leaf',description:'Explore preferences for personalized recommendations.',dependency:'Saved recommendation preferences and verified nutrition/allergen data are required',fields:[choice('diet','Meal preference',['No preference','Vegetarian','Egg allowed','High protein','Vegan']),numberField('budget','Preferred maximum meal price (₹)',50,5000,'199'),checkField('allergens','Highlight dishes with published allergen information')],notice:'Nutrition and allergen information must be verified by restaurants. Always confirm allergies with the kitchen.',links:[{to:'/',label:'Explore available food'},{to:'/account#preferences',label:'Current preferences'}]}
   ];
+  if(CONNECTED){
+    const replace=(id:string,details:Partial<FeatureModule>)=>Object.assign(modules.find(m=>m.id===id)!,{fields:undefined,dependency:undefined,metrics:undefined},details);
+    replace('schedule',{description:'Track and cancel future delivery bookings.',extra:<ScheduledBookings/>});
+    replace('group',{description:'Create or join a private shared cart.',extra:<SharedGroupCart/>});
+    replace('rewards',{title:'Reward points & referrals',description:'Earn and track non-cash delivery points and referrals.',extra:<RewardPoints/>,links:[]});
+  }
   return <FeatureCenter client={connected} title="More services" description="Manage orders, payments, delivery planning and account options." base="/account/services" modules={modules} renderIcon={icon=><Icon name={icon} size={24}/>} homeLinks={[{to:'/account',label:'My account'},{to:'/orders',label:'My orders'}]}/>;
 }

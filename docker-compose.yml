@@ -14,6 +14,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--save","","--appendonly","no","--maxmemory","128mb","--maxmemory-policy","allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   api:
     build: ./backend
     depends_on:
@@ -24,11 +34,24 @@ services:
       SWAD_DATABASE_URL: host=postgres port=5432 dbname=swadconnect user=swad_app
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
       SWAD_HANDOVER_KEY_FILE: /app/data/swadconnect.handover.key
+      SWAD_REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - swad-handover-data:/app/data
       - ./apps/customer/public/food:/app/food:ro
+  worker:
+    build: ./backend
+    command: ["python","-m","app.connected.task_worker"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: ./backend/.env
+    environment:
+      SWAD_DATABASE_URL: host=postgres port=5432 dbname=swadconnect user=swad_app
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+      SWAD_REDIS_URL: redis://redis:6379/0
+    restart: unless-stopped
 volumes:
   swad-pg-data:
   swad-handover-data:

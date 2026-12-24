@@ -1,17 +1,26 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { Diet } from '../types';
+import type { CatalogueImageSource } from '@swad/shared';
 import { Icon } from './Icon';
+import { connected } from '../services/connected';
 
 /** Image with a styled placeholder if the photo is missing or fails to load. */
 export function Img({ src, alt, style, className, priority=false }: { src?: string; alt: string; style?: CSSProperties; className?: string; priority?:boolean }) {
   const [failedSrc, setFailedSrc] = useState<string>();
-  if (!src || failedSrc === src)
+  const url=connected.mediaSource(src);
+  if (!url || failedSrc === url)
     return (
       <div className={`ph ${className ?? ''}`} style={style} role={alt ? 'img' : undefined} aria-label={alt || undefined} aria-hidden={!alt || undefined}>
         {alt || <Icon name="image" style={{ width: '1.75rem', height: '1.75rem', opacity: 0.65 }} />}
       </div>
     );
-  return <img src={src} alt={alt} loading={priority?"eager":"lazy"} decoding="async" fetchPriority={priority?"high":undefined} style={style} className={className} onError={() => setFailedSrc(src)} />;
+  return <img src={url} alt={alt} loading={priority?"eager":"lazy"} decoding="async" fetchPriority={priority?"high":undefined} style={style} className={className} onError={() => setFailedSrc(url)} />;
+}
+
+/** Explicitly distinguish a menu illustration from a merchant's own photo. */
+export function PhotoLabel({source,overlay=false}:{source?:CatalogueImageSource|null;overlay?:boolean}) {
+  if(source!=='illustrative'&&source!=='placeholder')return null;
+  return <span className={'catalogue-photo-label'+(overlay?' on-photo':'')}>{source==='illustrative'?'Illustrative photo':'Photo unavailable'}</span>;
 }
 
 const DIET_LABEL: Record<Diet, string> = { veg: 'Vegetarian', egg: 'Contains egg', nonveg: 'Non-vegetarian' };

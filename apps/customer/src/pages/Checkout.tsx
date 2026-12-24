@@ -14,10 +14,11 @@ import { useCustomer } from '../store/useCustomerStore';
 import { computeBill, couponDiscount, isFirstOrder, itemTotal } from '../store/selectors';
 import { useT } from '../lib/i18n';
 import { Icon } from '../components/Icon';
-import { Img, VegMark } from '../components/Bits';
+import { Img, VegMark, PhotoLabel } from '../components/Bits';
 import { LocationModal } from '../components/LocationModal';
 import { PageHeading, SectionHeading, CustomerEmpty } from '../components/CustomerUI';
 import { DishOrderControl } from '../components/DishOrderControl';
+import {futureIST,parseIST} from './Phase3Services';
 
 function slots() {
   const out: string[] = [];
@@ -47,8 +48,9 @@ export default function Checkout() {
   const toast = useToast();
   const [instructions, setInstructions] = useState<string[]>([]);
   const [note, setNote] = useState('');
-  const [mode, setMode] = useState<'now' | 'schedule'>(!CONNECTED&&location.hash === '#schedule' ? 'schedule' : 'now');
+  const [mode, setMode] = useState<'now' | 'schedule'>(location.hash === '#schedule' ? 'schedule' : 'now');
   const [slot, setSlot] = useState(slots()[0]);
+  const [scheduledTime,setScheduledTime]=useState(futureIST(120));
   const [payment, setPayment] = useState(CONNECTED?'cod':'upi-gpay');
   const integrations=useIntegrationStatus(connected);
   const [code, setCode] = useState('');
@@ -107,14 +109,19 @@ export default function Checkout() {
     if (payment === 'wallet' && s.wallet < bill.total) {setPlaceError('Not enough Swad Money. Pick another method or add money.');document.getElementById('bill-details')?.scrollIntoView({block:'start'});return;}
     let id:number;
     setPlacing(true);
-    const orderKey=requestBody+JSON.stringify({payment,instructions,note,mode,slot:mode==='schedule'?slot:undefined});
+    const orderKey=requestBody+JSON.stringify({payment,instructions,note,mode,slot:mode==='schedule'?(CONNECTED?scheduledTime:slot):undefined});
     if(CONNECTED&&nonce.current?.key!==orderKey){
       try{const saved=JSON.parse(sessionStorage.getItem('swad_checkout_retry')||'null');if(saved?.key===orderKey&&typeof saved.id==='string')nonce.current=saved;}catch{}
     }
     if(nonce.current?.key!==orderKey)nonce.current={key:orderKey,id:globalThis.crypto?.randomUUID?.()??String(Date.now())+Math.random()};
     if(CONNECTED)try{sessionStorage.setItem('swad_checkout_retry',JSON.stringify(nonce.current));}catch{}
     try {
-      if(CONNECTED&&payment==='online'){
+      if(CONNECTED&&mode==='schedule'){
+        if(payment!=='cod'||!Number.isFinite(parseIST(scheduledTime)))throw Error('Choose a valid delivery target and pay on delivery.');
+        await connected.request('/customer/scheduled-orders',{...JSON.parse(requestBody),instructions,note:note.trim(),expected_total:bill.total,requested_at:parseIST(scheduledTime),request_key:nonce.current.id});
+        sessionStorage.removeItem('swad_checkout_retry');s.clearCart();s.applyCoupon(null);s.setTip(0);
+        toast('Booking saved — no payment taken');nav('/account/services/schedule');return;
+      }else if(CONNECTED&&payment==='online'){
         id=await payOnline({...JSON.parse(requestBody),payment:'online',instructions,note:note.trim(),expected_total:bill.total,idempotency:nonce.current.id});
         await connected.refresh(true);
         const latest=useCustomer.getState();
@@ -143,7 +150,7 @@ export default function Checkout() {
               <div className="checkout-restaurant-info">
                 <Img src={r.img} alt={r.name} style={{ width: '3.25rem', height: '3.25rem', borderRadius: '0.875rem', objectFit: 'cover' }} />
                 <div>
-                  <h2>{r.name}</h2>
+                  <h2>{r.name}</h2><PhotoLabel source={r.imageSource}/>
                   <div className="m">{r.area} · {s.cart.lines.reduce((n,l)=>n+l.qty,0)} items</div>
                 </div>
               </div>
@@ -155,7 +162,7 @@ export default function Checkout() {
               <div key={l.key} className="checkout-line">
                 <div className="checkout-item-thumb"><Img src={r.menu.find(d=>d.id===l.dishId)?.img} alt=""/></div>
                 <div className="line-name"><VegMark diet={l.diet}/> 
-                  <b>{l.name}</b>
+                  <b>{l.name}</b><PhotoLabel source={r.menu.find(d=>d.id===l.dishId)?.imageSource}/>
                   {l.options.length > 0 && <div className="m">{l.options.join(', ')}</div>}
                 </div>
                 <span className="stepper">
@@ -172,7 +179,7 @@ export default function Checkout() {
             ))}
             <label className="lab" htmlFor="kitchen-note">Cooking note (optional)</label>
             <textarea id="kitchen-note" rows={2} aria-label="Note for the kitchen" placeholder="Note for the kitchen, e.g. less spicy, allergies" value={note} onChange={(e) => setNote(e.target.value)} style={{ marginTop: '0.625rem' }} />
-            {suggestions.length>0&&<details className="meal-complements"><summary>Complete your meal <span className="m">({suggestions.length} picks)</span></summary><div className="meal-extras">{suggestions.map(d=><div key={d.id} className="meal-extra"><Img src={d.img} alt=""/><div><b>{d.name}</b><div className="m">{inr(d.price)}</div></div><DishOrderControl dish={d} r={r}/></div>)}</div></details>}
+            {suggestions.length>0&&<details className="meal-complements"><summary>Complete your meal <span className="m">({suggestions.length} picks)</span></summary><div className="meal-extras">{suggestions.map(d=><div key={d.id} className="meal-extra"><Img src={d.img} alt=""/><div><b>{d.name}</b><div className="m">{inr(d.price)}</div><PhotoLabel source={d.imageSource}/></div><DishOrderControl dish={d} r={r}/></div>)}</div></details>}
           </section>
 
           <section className="card">
@@ -210,12 +217,13 @@ export default function Checkout() {
               <button className={`chip${mode === 'now' ? ' on' : ''}`} aria-pressed={mode==='now'} onClick={() => setMode('now')}>
                 <Icon name="bike" /> Now · {r.eta}–{r.eta + 10} min
               </button>
-              {!CONNECTED&&<button className={`chip${mode === 'schedule' ? ' on' : ''}`} aria-pressed={mode==='schedule'} onClick={() => setMode('schedule')}>
+              {<button className={`chip${mode === 'schedule' ? ' on' : ''}`} aria-pressed={mode==='schedule'} onClick={() => {setMode('schedule');if(CONNECTED)setPayment('cod');}}>
                 <Icon name="calendar" /> Schedule
               </button>}
             </div>
-            {CONNECTED&&<p className="m"><Link to="/account/services/schedule">Schedule delivery</Link> · <Link to="/account/services/group">Group ordering</Link> (previews)</p>}
-            {mode === 'schedule' && (
+            {CONNECTED&&<p className="m"><Link to="/account/services/schedule">Schedule delivery</Link> · <Link to="/account/services/group">Group ordering</Link> </p>}
+            {mode==='schedule'&&CONNECTED&&<div className="sc-feature-field" style={{marginTop:'.75rem'}}><label htmlFor="scheduled-target">Preferred delivery date and time (IST)</label><input id="scheduled-target" type="datetime-local" value={scheduledTime} onChange={e=>setScheduledTime(e.target.value)}/><p className="m">Within the next 7 days. Cash on delivery only. Menu, total and availability are rechecked before release; no stock is reserved and the delivery time is not guaranteed.</p></div>}
+            {mode === 'schedule' && !CONNECTED && (
               <select aria-label="Delivery slot" value={slot} onChange={(e) => setSlot(e.target.value)} style={{ marginTop: '0.75rem' }}>
                 {slots().map((x) => (
                   <option key={x}>{x}</option>
@@ -278,7 +286,7 @@ export default function Checkout() {
 
           <section className="card payment-card">
             <SectionHeading title="Pay with" icon="wallet"/>
-            {CONNECTED&&<label className={`opt${payment==='online'?' on':''}`}><input type="radio" name="pay" checked={payment==='online'} disabled={!integrations?.payments||placing} style={{width:'auto'}} onChange={()=>{setPayment('online');setPlaceError('');}}/><span className="g"><b>Online payment</b><span className="m" style={{display:'block'}}>{integrations?.payments?'Pay securely through Razorpay · UPI, card or supported methods':'Configure Razorpay to enable online checkout'}</span></span></label>}
+            {CONNECTED&&<label className={`opt${payment==='online'?' on':''}`}><input type="radio" name="pay" checked={payment==='online'} disabled={mode==='schedule'||!integrations?.payments||placing} style={{width:'auto'}} onChange={()=>{setPayment('online');setPlaceError('');}}/><span className="g"><b>Online payment</b><span className="m" style={{display:'block'}}>{integrations?.payments?'Pay securely through Razorpay · UPI, card or supported methods':'Configure Razorpay to enable online checkout'}</span></span></label>}
             {(CONNECTED?['Pay on delivery']:['UPI', 'Cards', 'Wallet', 'Pay on delivery']).map((g) => (
               <fieldset className="payment-group" key={g}>
                 <legend className="lab">
@@ -359,7 +367,7 @@ export default function Checkout() {
             </div>
             {CONNECTED&&(!validQuote||quoteError)&&<p className={quoteError?'field-error':'m'} role={quoteError?'alert':'status'}>{quoteError||'Confirming prices with the backend…'} {quoteError&&<button className="link" onClick={()=>setQuoteVersion(v=>v+1)}>Retry quote</button>}</p>}
             {placeError&&<p className="field-error" role="alert">{placeError}</p>}
-            <CheckoutAction total={bill.total} label={mode==='schedule'?'Schedule order':payment==='online'?'Pay securely':t('placeOrder')} onPlace={place} disabled={!serviceable||placing||(CONNECTED&&!validQuote)||(CONNECTED&&payment==='online'&&!integrations?.payments)}/>
+            <CheckoutAction total={bill.total} label={mode==='schedule'?(CONNECTED?'Save booking':'Schedule order'):payment==='online'?'Pay securely':t('placeOrder')} onPlace={place} disabled={!serviceable||placing||(CONNECTED&&!validQuote)||(CONNECTED&&payment==='online'&&!integrations?.payments)}/>
             <p className="m checkout-cancel-note">
               {CONNECTED?'Cancel before the kitchen accepts. Review your address and confirmed bill before placing the order.':<>Free cancellation within 60 seconds. Review the {r.pureVeg ? '' : 'dish types and '}address before you pay.</>}
             </p>

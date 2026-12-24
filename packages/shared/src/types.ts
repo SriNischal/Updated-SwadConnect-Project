@@ -8,3 +8,6 @@ export const CLOSED_ORDER_STATUSES: OrderStatus[] = ['delivered', 'rejected', 'c
 
 /** [group title, [question, answer][]] */
 export type FaqGroup = [string, [string, string][]];
+
+/** Public catalogue image provenance. Illustrative images are not actual merchant photos. */
+export type CatalogueImageSource = 'restaurant' | 'illustrative' | 'placeholder';

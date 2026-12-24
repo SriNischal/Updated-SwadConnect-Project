@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import { pick } from '@swad/shared';
-import { restaurantById, RESTAURANTS } from '../data/catalog';
+import { restaurantById, RESTAURANTS, DELIVERY_ZONES, LEGACY_CLOSED_ZONES } from '../data/catalog';
 import { canonicalCity, knownLocation, locationLabel } from '../data/locations';
 import { favouriteDishKey, isRestaurantServiceable } from '../lib/nearby';
 import { DEFAULT_ADDRESSES, DEFAULT_NOTIFICATIONS, RIDERS } from '../data/content';
@@ -240,7 +240,9 @@ export const useCustomer = create<CustomerState>()(
 
 export function applyConnectedState(snapshot:ServerState, initial:boolean) {
 
-  const {catalogue,...remote}=snapshot;
+  const {catalogue,deliveryZones,legacyClosedZones,...remote}=snapshot;
+  DELIVERY_ZONES.splice(0,DELIVERY_ZONES.length,...(Array.isArray(deliveryZones)?deliveryZones as typeof DELIVERY_ZONES:[]));
+  LEGACY_CLOSED_ZONES.splice(0,LEGACY_CLOSED_ZONES.length,...(Array.isArray(legacyClosedZones)?legacyClosedZones as string[]:[]));
   if(Array.isArray(catalogue)) RESTAURANTS.splice(0,RESTAURANTS.length,...catalogue as import('../types').Restaurant[]);
   const before=useCustomer.getState();
   const next=remote as Partial<CustomerData>;
@@ -249,8 +251,12 @@ export function applyConnectedState(snapshot:ServerState, initial:boolean) {
   const loc=addr && (initial||next.addressId!==before.addressId) ? {deliveryLocation:knownLocation(addr),city:knownLocation(addr).city} : {};
   useCustomer.setState({...next,...loc,...(initial?{cart:{restaurantId:null,lines:[]},coupon:null,tip:0,donate:false}:{}),signedOut:false});
 }
-export function resetConnectedState(){RESTAURANTS.splice(0);useCustomer.setState({...DEFAULTS,addresses:[],addressId:'',orders:[],favourites:[],favouriteDishes:[],cart:{restaurantId:null,lines:[]},wallet:0,notifications:[],signedOut:true});}
+export function resetConnectedState(){RESTAURANTS.splice(0);DELIVERY_ZONES.splice(0);LEGACY_CLOSED_ZONES.splice(0);useCustomer.setState({...DEFAULTS,foodPreference:null,addresses:[],addressId:'',orders:[],favourites:[],favouriteDishes:[],cart:{restaurantId:null,lines:[]},wallet:0,notifications:[],signedOut:true});}
 if(CONNECTED){
+  connected.setViewContext(initial=>{
+    const s=useCustomer.getState();
+    return {...(!initial?{city:s.deliveryLocation.city}:{}),...(s.cart.restaurantId?{cart_restaurant:s.cart.restaurantId}:{})};
+  });
   useCustomer.setState({
     signOut:()=>{void connected.signOut();},
     signIn:()=>{},

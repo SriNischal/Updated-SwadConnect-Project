@@ -1,3 +1,5 @@
+import type { Restaurant } from '../types';
+import {useServerPage,ServerPageControls} from '@swad/ui';
 import { CONNECTED,connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, useToast } from '@swad/ui';
@@ -11,8 +13,9 @@ export default function Restaurants() {
   const toast = useToast();
   const [tab, setTab] = useState<RestaurantStatus>('pending');
   const [query,setQuery]=useState('');
-  const list=s.rests.filter(r=>r.status===tab&&(r.n+' '+r.area).toLowerCase().includes(query.trim().toLowerCase()));
-  const count = (v: RestaurantStatus) => s.rests.filter((r) => r.status === v).length;
+  const remote=useServerPage<Restaurant>(connected,"/admin/restaurants/page",{status:tab,q:query.trim()||undefined});
+  const list=CONNECTED?remote.items:s.rests.filter(r=>r.status===tab&&(r.n+' '+r.area).toLowerCase().includes(query.trim().toLowerCase()));
+  const count = (v: RestaurantStatus) => CONNECTED?(remote.counts[v]??0):s.rests.filter((r) => r.status === v).length;
 
   return (
     <>
@@ -29,7 +32,7 @@ export default function Restaurants() {
           ]}
         />
         <SearchField label="Search restaurants" value={query} onChange={setQuery} placeholder="Search restaurant or area"/>
-        <ListSummary count={list.length} total={count(tab)} noun="restaurants in this status"/>
+        {!CONNECTED&&<ListSummary count={list.length} total={count(tab)} noun="restaurants in this status"/>}
         </div>
         {list.length ? (
           <Table head={['Restaurant', 'Area', 'FSSAI', 'Rating', 'Commission %', '']}>
@@ -93,8 +96,9 @@ export default function Restaurants() {
             ))}
           </Table>
         ) : (
-          <Empty>No matching records in this status.</Empty>
+          <Empty>{remote.controls.loading?"Loading records…":"No matching records in this status."}</Empty>
         )}
+        <ServerPageControls page={remote.controls} count={list.length} noun="restaurants"/>
       </section>
     </>
   );

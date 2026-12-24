@@ -22,7 +22,7 @@ export default function Overview() {
         ['Acceptance rate',`${t.acc}%`,'Of orders received'],
         ['Average prep time',t.prep?`${t.prep} min`:'—','Accepted to ready'],
         ['Cancellation rate',`${t.canc}%`,'Rejected or cancelled'],
-        ['Average order value',inr(t.aov),`${s.orders.filter(o=>o.st==='delivered').length} delivered`]
+        ['Average order value',inr(t.aov),`${s.overviewStats?.delivered??s.orders.filter(o=>o.st==='delivered').length} delivered`]
       ].map(([label,value,hint])=><div key={label}><dt>{label}</dt><dd>{value}</dd><p className="m">{hint}</p></div>)}
     </dl>
     <Link className="link" to="/insights">View insights <PartnerIcon name="chevron"/></Link>
@@ -50,7 +50,7 @@ export default function Overview() {
         <PartnerMetric label="Today's earnings" value={inr(t.today)} hint={`After commission · ${inr(t.week)} this week`} icon="money" tone="positive"/>
         <PartnerMetric label="Delivered today" value={t.del} hint={`${t.placed} orders placed today`} icon="check"/>
         <PartnerMetric label="Live orders" value={t.live} hint={`${t.newc} awaiting acceptance`} icon="orders" tone={t.newc?'warning':'neutral'}/>
-        <PartnerMetric label="Rating" value={t.rating} hint={`${s.reviews.length} reviews · ${s.dishes.length} dishes`} icon="star" tone="accent"/>
+        <PartnerMetric label="Rating" value={t.rating} hint={`${s.overviewStats?.reviewCount??s.reviews.length} reviews · ${s.overviewStats?.dishCount??s.dishes.length} dishes`} icon="star" tone="accent"/>
       </div>
     </section>
     {live.length?performance:<div className="partner-two-column">{work}{performance}</div>}

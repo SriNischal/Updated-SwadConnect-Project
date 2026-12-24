@@ -1,4 +1,7 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { CONNECTED } from '../../services/connected';
+import { previewDishPhotos, type DishPhotoMatch } from '../../services/dishPhotos';
+import { PhotoField } from '../../components/PhotoField';
 import { Modal } from '@swad/ui';
 import type { Dish } from '../../types';
 
@@ -6,61 +9,53 @@ interface Props {
   dish: Dish;
   sections: string[];
   onClose: () => void;
-  onSave: (d: Dish) => void;
-}
-
-/** Resize a photo to 160px and keep it as a data URL. Replace with an upload to the API later. */
-function resizeImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const c = document.createElement('canvas');
-      const k = Math.min(1, 160 / Math.max(img.width, img.height));
-      c.width = img.width * k;
-      c.height = img.height * k;
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.7));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };
-    img.src = url;
-  });
+  onSave: (d: Dish) => void | Promise<void>;
 }
 
 export function DishModal({ dish, sections, onClose, onSave }: Props) {
   const [error, setError] = useState('');
-  const [photoError, setPhotoError] = useState('');
   const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [d, setD] = useState<Dish>(dish);
   const up = (patch: Partial<Dish>) => setD((x) => ({ ...x, ...patch }));
-
-  const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setLoadingPhoto(true);setPhotoError('');
-    try { up({img: await resizeImage(f)}); }
-    catch { setPhotoError('Could not read this image. Choose another photo.'); }
-    finally { setLoadingPhoto(false); e.target.value=''; }
-  };
+  const [match,setMatch]=useState<DishPhotoMatch>();
+  const [matching,setMatching]=useState(false);
+  useEffect(()=>{
+    setMatch(undefined);setMatching(false);
+    if(!CONNECTED||d.img||!d.n.trim())return;
+    let current=true;
+    setMatching(true);
+    const timer=window.setTimeout(()=>{
+      previewDishPhotos([{n:d.n,sec:d.sec,veg:d.veg}])
+        .then(result=>{if(current)setMatch(result.items[0]);})
+        .catch(()=>{/* The backend still resolves the photo on save. */})
+        .finally(()=>{if(current)setMatching(false);});
+    },250);
+    return ()=>{current=false;window.clearTimeout(timer);};
+  },[d.n,d.sec,d.veg,d.img]);
 
   return (
     <Modal
       title={dish.id ? 'Edit dish' : 'Add dish'}
-      onClose={onClose}
+      onClose={() => { if (!saving) onClose(); }}
       width={720}
       actions={
         <button
-          className="btn" disabled={loadingPhoto}
-          onClick={() => {
+          className="btn" disabled={loadingPhoto || saving}
+          onClick={async () => {
             if (!d.n.trim()) { setError('Enter a dish name'); document.getElementById('m_n')?.focus(); return; }
-            onSave({ ...d, n: d.n.trim(), desc: d.desc?.trim(), variants: d.variants?.trim(), addons: d.addons?.trim(), prep: d.prep || 15 });
+            setSaving(true); setSaveError('');
+            try { await onSave({ ...d, n: d.n.trim(), desc: d.desc?.trim(), variants: d.variants?.trim(), addons: d.addons?.trim(), prep: d.prep || 15 }); }
+            catch (err) { setSaveError(err instanceof Error ? err.message : 'Could not save dish. Try again.'); }
+            finally { setSaving(false); }
           }}
         >
-          Save dish
+          {saving ? "Saving…" : "Save dish"}
         </button>
       }
     >
+      {saveError && <p className="partner-field-error" role="alert">{saveError}</p>}
       <div className="form partner-dish-form">
         <h3 className="partner-form-group">Dish details</h3>
         <div className="f">
@@ -88,14 +83,10 @@ export function DishModal({ dish, sections, onClose, onSave }: Props) {
           </label>
           <input id="m_t" type="number" min={1} value={d.prep} onChange={(e) => up({ prep: +e.target.value || 0 })} />
         </div>
-        <div className="f">
-          <label className="lab" htmlFor="m_img">
-            Photo
-          </label>
-          <input id="m_img" type="file" accept="image/*" onChange={onPhoto} disabled={loadingPhoto}/>
-          {loadingPhoto&&<p role="status" className="m">Preparing photo…</p>}{photoError&&<p className="partner-field-error" role="alert">{photoError}</p>}
-          {d.img && <img src={d.img} alt="Dish preview" style={{ width: '4rem', height: '4rem', objectFit: 'cover', borderRadius: '0.625rem', marginTop: '0.5rem' }} />}
-        </div>
+        <PhotoField label="Dish photo" value={d.img} onChange={img=>up({img})} onBusyChange={setLoadingPhoto} disabled={saving} shape="square"
+          fallbackSrc={match?.img}
+          fallbackLabel={matching?'Finding a matching photo…':match?.imageSource==='illustrative'?'Automatically matched · Illustrative photo':match?.imageSource==='placeholder'?'No reliable match · Photo unavailable':undefined}
+          defaultHint="Optional. If you leave this blank, a matching illustrative photo is selected automatically. Upload your own to replace it."/>
         <div className="f h6"><label className="lab">Protein (g per serving, optional)<input type="number" min={0} max={200} step="any" value={d.protein??''} onChange={e=>up({protein:e.target.value===''?undefined:+e.target.value})}/></label></div>
         <div className="f h6"><label className="lab">Calories (kcal, optional)<input type="number" min={0} max={5000} step="any" value={d.kcal??''} onChange={e=>up({kcal:e.target.value===''?undefined:+e.target.value})}/></label></div>
         <h3 className="partner-form-group">Serving hours and choices</h3>

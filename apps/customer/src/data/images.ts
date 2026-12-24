@@ -1,7 +1,7 @@
 /**
  * Bundled, original AI-generated food photography for the demo catalogue.
  * These are illustrative dishes, not photographs supplied by real restaurants.
- * Replace paths with merchant-uploaded photographs when catalogue APIs go live.
+ * Connected catalogue responses use uploaded photos or labelled illustrations from this library.
  */
 const local = (name: string) => (_width = 800) => `${import.meta.env.BASE_URL}food/${name}.webp`;
 

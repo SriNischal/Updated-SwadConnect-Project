@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { inr } from '@swad/shared';
 import type { Dish, Restaurant } from '../types';
-import { Img, VegMark } from './Bits';
+import { Img, PhotoLabel, VegMark } from './Bits';
 import { Icon } from './Icon';
 import { FavouriteButton } from './FavouriteButton';
 import { DishOrderControl } from './DishOrderControl';
@@ -12,7 +12,7 @@ export function SuggestedFoodCard({ dish, restaurant, protein=false, available=t
   return (
     <article className="mini suggested-food-card" data-restaurant-id={restaurant.id} data-dish-id={dish.id}>
       <Link className="card-link" to={`/r/${restaurant.id}#${dish.id}`}>
-        <div className="pic"><Img src={dish.img} alt=""/></div>
+        <div className="pic"><Img src={dish.img} alt=""/><PhotoLabel source={dish.imageSource} overlay/></div>
         <div className="b">
           <span className="suggested-food-name"><VegMark diet={dish.diet}/> <b>{dish.name}</b></span>
           <span className="suggested-price">{inr(shownPrice(dish))}{dish.variants?.length ? <small> onwards</small> : null}</span>

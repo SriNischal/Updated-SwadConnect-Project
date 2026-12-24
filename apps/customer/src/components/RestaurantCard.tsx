@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { inr } from '@swad/shared';
 import type { Restaurant } from '../types';
 import { estimatedDistance } from '../lib/nearby';
-import { Img } from './Bits';
+import { Img, PhotoLabel } from './Bits';
 import { Icon } from './Icon';
 import { FavouriteButton } from './FavouriteButton';
 
@@ -11,7 +11,7 @@ export function RestaurantCard({ r }: { r: Restaurant }) {
   return (
     <article className="rcard" data-restaurant-id={r.id} data-distance-km={r.distanceKm}>
       <Link className="card-link" to={`/r/${r.id}`}>
-        <div className="pic"><Img src={r.img} alt="" /></div>
+        <div className="pic"><Img src={r.img} alt="" /><PhotoLabel source={r.imageSource} overlay/></div>
         <div className="body">
           <div className="restaurant-title-row"><h3>{r.name}</h3></div>
           <div className="restaurant-meta"><span className="rating-score" aria-label={r.rating.toFixed(1)+" stars"}><Icon name="star" filled/> {r.ratingCount==='0'?'New':r.rating.toFixed(1)}</span><span><Icon name="clock"/> {r.eta} min</span><span><Icon name="pin"/> {estimatedDistance(r)}</span><span>{inr(r.costForTwo)} for two</span></div>
@@ -29,7 +29,7 @@ export function MiniCard({ r, note, available=true }: { r: Restaurant; note?: st
   return (
     <article className="mini">
       <Link className="card-link" to={`/r/${r.id}`}>
-        <div className="pic"><Img src={r.img} alt=""/></div>
+        <div className="pic"><Img src={r.img} alt=""/><PhotoLabel source={r.imageSource} overlay/></div>
         <div className="b">
           <b>{r.name}</b>
           <span className="m">★ {r.rating.toFixed(1)} · {r.eta} min · {r.area}</span>

@@ -7,12 +7,15 @@ def partner_action(db,u,r,action,a):
     uid=u["id"]; rid=r["id"]; p=load(r["profile"])
     if action=="saveProfile":
         new=profile(a[0],p)
+        for field in ("cover","logo"):new[field]=save_photo(db,rid,new[field])
         # Changing business identity/location requires renewed approval.
         identity=any(p.get(k)!=new.get(k) for k in ("name","city","area","street","pin","coordinates","fssaiNumber"))
         if new["veg"] and any(not load(d["data"])["veg"] for d in rows(db,"SELECT data FROM dishes WHERE restaurant_id=? AND deleted=0",(rid,))): fail("Remove non-vegetarian dishes before marking this kitchen pure veg")
         if identity and r["status"]=="approved":
             db.execute("UPDATE restaurants SET profile=?, status='pending',accepting=0,docs_checked=0 WHERE id=?",(dump(new),rid))
         else: db.execute("UPDATE restaurants SET profile=?,docs_checked=? WHERE id=?",(dump(new),0 if identity else r["docs_checked"],rid))
+        for field in ("cover","logo"):
+            if p.get(field,"")!=new[field]:remove_unused_photo(db,rid,p.get(field,""))
     elif action=="setAccepting":
         value=flag(a[0])
         if value and r["status"]!="approved":fail("Admin must approve the restaurant first",409)
@@ -43,7 +46,9 @@ def partner_action(db,u,r,action,a):
         for d in array(a[0],500):save_dish(db,r,d)
     elif action in ("deleteDish","snoozeDish","restockDish"):
         d=dish_row(db,r,identifier(a[0]));v=load(d["data"])
-        if action=="deleteDish":db.execute("UPDATE dishes SET deleted=1 WHERE id=?",(d["id"],))
+        if action=="deleteDish":
+            db.execute("UPDATE dishes SET deleted=1 WHERE id=?",(d["id"],))
+            remove_unused_photo(db,rid,v.get("img",""))
         else:
             v["on"]=action=="restockDish";v["until"]="" if v["on"] else text(a[1],100)
             db.execute("UPDATE dishes SET data=? WHERE id=?",(dump(v),d["id"]))
@@ -221,6 +226,7 @@ def admin_action(db,u,action,a):
             if one(db,"SELECT id FROM orders WHERE rider_id=? AND status NOT IN ('cancelled','rejected','delivered')",(r["user_id"],)):fail("Resolve active rider deliveries before suspension",409)
             db.execute("UPDATE rider_profiles SET kyc='suspended',online=0 WHERE user_id=?",(r["user_id"],))
         else:
+            if one(db,"SELECT 1 FROM cash_deposits WHERE rider_id=? AND status='pending'",(r["user_id"],)):fail("Review the rider's pending receipt in Cash reconciliation first",409)
             if r["cash"]<=0:fail("No cash to collect",409)
             db.execute("INSERT INTO cash_records(rider_id,amount,at,actor_id,kind) VALUES(?,?,?,?,?)",(r["user_id"],r["cash"],now(),uid,"physical collection recorded"))
             db.execute("UPDATE rider_profiles SET cash=0 WHERE user_id=?",(r["user_id"],))

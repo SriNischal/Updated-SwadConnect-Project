@@ -30,7 +30,6 @@ def token_hash(token):
 
 def session(db, user):
     token = secrets.token_urlsafe(40)
-    db.execute("DELETE FROM sessions WHERE expires<?", (now(),))
     db.execute("INSERT INTO sessions VALUES(?,?,?)", (token_hash(token),user["id"],now()+SESSION_MS))
     return {"access_token":token,"token_type":"bearer","user":{"id":user["id"],"name":user["name"],"role":user["role"],"email":user["email"]}}
 
@@ -45,6 +44,11 @@ def actor(db, request: Request, role=None):
         raise HTTPException(401, "Session expired or account disabled")
     if role and user["role"] != role:
         raise HTTPException(403, "This account cannot access that application")
+    if not getattr(request.state,"rate_checked",False):
+        from .rate_limit import check_user
+        request.state.rate_checked=True
+        if not check_user(request,user["id"]):
+            raise HTTPException(429,"Too many requests. Please retry shortly.",headers={"Retry-After":"60"})
     return user
 
 

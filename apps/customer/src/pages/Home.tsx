@@ -46,10 +46,12 @@ export default function Home() {
   const kitchens=filterKitchens(inCity,f,s.vegMode);
   const area=s.deliveryLocation.area||s.city;
   const live=s.orders.find(o=>isLive(o,now));
-  const orderedIds=new Set(s.orders.filter(o=>!o.cancelled).map(o=>o.restaurantId));
+  const orderedIds=new Set(CONNECTED?(s.pastRestaurantIds??[]):s.orders.filter(o=>!o.cancelled).map(o=>o.restaurantId));
   const pastRestaurants=visibleKitchens.filter(r=>orderedIds.has(r.id));
   const food=localFood(visibleKitchens,s.vegMode);
-  const suggested=localSuggestions(visibleKitchens,s.vegMode);
+  const pref=CONNECTED?s.foodPreference:null;
+  const preferredScore=(d:import('../types').Dish)=>Number(!!pref&&shownPrice(d)<=pref.budget)+2*Number(!!pref&&(pref.diet==='Vegetarian'&&d.diet==='veg'||pref.diet==='Egg allowed'&&d.diet!=='nonveg'||pref.diet==='High protein'&&(d.protein??0)>=20));
+  const suggested= pref ? localFood(visibleKitchens,s.vegMode).slice().sort((a,b)=>preferredScore(b.d)-preferredScore(a.d)||Number(!!b.d.bestseller)-Number(!!a.d.bestseller)||a.r.distanceKm-b.r.distanceKm).slice(0,12):localSuggestions(visibleKitchens,s.vegMode);
   const protein=food.filter(({d})=>(d.protein??0)>=25).sort((a,b)=>a.r.distanceKm-b.r.distanceKm||(b.d.protein??0)-(a.d.protein??0)).slice(0,12);
   const budget=food.filter(({d})=>shownPrice(d)<=199&&shownPrice(d)>=99).sort((a,b)=>a.r.distanceKm-b.r.distanceKm||shownPrice(a.d)-shownPrice(b.d)).slice(0,12);
   const cravings=CRAVINGS.filter(c=>visibleKitchens.some(r=>matchesText(r,c.match))&&(!s.vegMode||c.match!=='butter chicken'));
@@ -149,7 +151,7 @@ export default function Home() {
       {visibleKitchens.length>0&&<section className="section home-actions-section" aria-label="Ordering options">
         <h3 className="big">More ways to order</h3>
         <div className="home-actions">
-          <button className="promo" onClick={()=>setGroup(true)}><span className="ib"><Icon name="users"/></span><div><b>Group order</b><span className="m">Share a cart with friends</span></div><Icon name="chevronR"/></button>
+          {CONNECTED?<Link to="/account/services/group" className="promo"><span className="ib"><Icon name="users"/></span><div><b>Group order</b><span className="m">Share a cart with friends</span></div><Icon name="chevronR"/></Link>:<button className="promo" onClick={()=>setGroup(true)}><span className="ib"><Icon name="users"/></span><div><b>Group order</b><span className="m">Share a cart with friends</span></div><Icon name="chevronR"/></button>}
           <Link to={s.cart.lines.length?'/checkout#schedule':'/#kitchens'} className="promo"><span className="ib"><Icon name="calendar"/></span><div><b>Schedule for later</b><span className="m">{s.cart.lines.length?'Choose your delivery slot':'Choose dishes, then schedule'}</span></div><Icon name="chevronR"/></Link>
           <Link to="/account#one" className="promo"><span className="ib"><Icon name="crown"/></span><div><b>{s.member?'Swad One membership':'Join Swad One'}</b><span className="m">Free delivery above ₹149 and extra offers</span></div><Icon name="chevronR"/></Link>
         </div>
