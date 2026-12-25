@@ -327,3 +327,18 @@ body { font-family:var(--body); line-height:1.48; }
 /* Provenance for illustrative food images: never present them as merchant photos. */
 .catalogue-photo-label { display:block; max-width:100%; color:var(--mute); font-size:.76rem; line-height:1.25; overflow-wrap:anywhere; }
 .catalogue-photo-label.on-photo { position:absolute; inset:auto auto .28rem .28rem; max-width:calc(100% - .56rem); z-index:1; background:#151515e6; color:#fff; padding:.2rem .35rem; border-radius:.3rem; pointer-events:none; font-size:.72rem; }
+
+/* Customer operations: reusable readable forms and compact support/receipt cards. */
+.customer-op-stack { display:grid; gap: .85rem; min-width:0; align-content:start; }
+.customer-op-stack > * { min-width:0; }
+.customer-op-stack .lab { display:grid; gap:.35rem; }
+.customer-op-stack input:not([type=checkbox]), .customer-op-stack select, .customer-op-stack textarea { width:100%; min-width:0; box-sizing:border-box; font-size:1rem; }
+.customer-op-block { border:1px solid var(--line); border-radius: .8rem; padding:.8rem; margin-block:.55rem; min-width:0; overflow-wrap:anywhere; }
+.customer-op-block .head { gap:.5rem; flex-wrap:wrap; align-items:flex-start; }
+.customer-op-block p { margin:.45rem 0; }
+.customer-op-message { white-space:pre-wrap; overflow-wrap:anywhere; }
+.customer-op-check { display:flex; gap:.6rem; align-items:flex-start; line-height:1.4; }
+.customer-op-check input { flex:none; width:1.2rem; height:1.2rem; margin-top:.15rem; }
+.customer-op-stack .seg { flex-wrap:wrap; gap:.45rem; }
+.customer-op-block a { overflow-wrap:anywhere; }
+@media(max-width:480px){.customer-op-stack .btn{white-space:normal;min-height:44px}.customer-op-stack .billrow{gap:.65rem;align-items:flex-start}.customer-op-stack .billrow > span:first-child{min-width:0;overflow-wrap:anywhere}}

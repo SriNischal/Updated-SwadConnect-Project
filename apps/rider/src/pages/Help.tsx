@@ -1,3 +1,4 @@
+import {RiderSupport,RiderSafety} from './RiderOperations';
 import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
 import { Badge, Empty, Faq, Modal, useToast } from '@swad/ui';
@@ -21,6 +22,7 @@ export default function Help() {
   const groups:FaqGroup[]=FAQ.map(([title,items]):FaqGroup=>[title,items.filter(([question,answer])=>[title,question,answer].join(' ').toLowerCase().includes(q))]).filter(([,items])=>items.length>0);
   const close=()=>{setOpen(false);setError('');};
 
+  if(CONNECTED)return <><RiderHeading title="Help" description="Order-linked rider support and safety assistance."/><RiderSafety/><RiderSupport/><div className="card rider-panel"><RiderSection title="Frequently asked questions" icon="help"/><RiderSearch label="Search help" value={query} onChange={setQuery} placeholder="Search help"/><Faq groups={groups}/></div></>;
   return <>
     <RiderHeading title="Help" description="Find answers to common questions or contact support.">
       <button className="btn" onClick={()=>{setError('');setOpen(true);}}><RiderIcon name="help"/> Contact support</button>

@@ -22,7 +22,7 @@ export default function Orders() {
   const customers=[...new Set(s.orders.map(o=>o.cust))];
   const tabs=ORDER_TABS.map(([k,l,statuses])=>({value:k,label:l,count:CONNECTED?(k==="all"?(remote.counts.all??0):statuses.reduce((n,st)=>n+(remote.counts[st]??0),0)):s.orders.filter(o=>inTab(k,o.st)).length}));
   return <>
-    <PartnerHeading title="Orders" description="Accept new orders, manage preparation and track handovers.">{CONNECTED&&<Link className="btn alt sm" to="/tools/scheduled-orders">Upcoming bookings</Link>}</PartnerHeading>
+    <PartnerHeading title="Orders" description="Accept new orders, manage preparation and track handovers.">{CONNECTED&&<><Link className="btn alt sm" to="/tools/scheduled-orders">Upcoming bookings</Link><Link className="btn alt sm" to="/tools/operations">Kitchen policy</Link></>}</PartnerHeading>
     <section className="card partner-panel partner-order-filter">
       <PartnerSection title="Order queue" icon="orders"/>
       <div className="partner-status-tabs"><ChipTabs value={tab} onChange={setTab} options={tabs}/></div>

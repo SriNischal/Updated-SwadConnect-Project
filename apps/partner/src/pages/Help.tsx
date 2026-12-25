@@ -1,3 +1,5 @@
+import {CONNECTED,connected} from '../services/connected';
+import {PartnerSupport} from './PartnerOperations';
 import { useState } from 'react';
 import { Badge,Empty,Faq,Modal,useToast } from '@swad/ui';
 import { FAQ } from '../data/constants';
@@ -10,6 +12,7 @@ const TOPICS=['Order issue','Payout issue','Menu issue','Account or approval'];
 export default function Help(){
   const s=usePartner();const toast=useToast();const [open,setOpen]=useState(false);const [topic,setTopic]=useState(TOPICS[0]);const [msg,setMsg]=useState('');const [error,setError]=useState('');const [query,setQuery]=useState('');
   const q=query.trim().toLowerCase();const groups:FaqGroup[]=FAQ.map(([title,items]):FaqGroup=>[title,items.filter(([question,answer])=>[title,question,answer].join(' ').toLowerCase().includes(q))]).filter(([,items])=>items.length);
+  if(CONNECTED)return <><PageHead title="Help" description="Get support for the selected restaurant."/><PartnerSupport key={connected.selectedRestaurant}/><section className="card partner-panel"><PartnerSection title="Frequently asked questions" icon="help"/><PartnerSearch label="Search help" value={query} onChange={setQuery} placeholder="Search questions"/><Faq groups={groups}/></section></>;
   return <>
     <PageHead title="Help" description="Find answers to common questions or contact restaurant support." action={<button className="btn" onClick={()=>{setOpen(true);setError('');}}><PartnerIcon name="help"/> Contact support</button>}/>
     <div className="partner-two-column partner-help">

@@ -46,6 +46,8 @@ def claim(t=None):
 def maintenance():
     from .phase3 import release_due_schedules
     release_due_schedules()
+    from .partner_ops import expire_due_orders
+    expire_due_orders()
     t=now()
     # Bounded batches keep cleanup transactions small. Re-run safely after a crash.
     with job_transaction() as db:

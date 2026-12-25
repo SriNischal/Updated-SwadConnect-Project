@@ -34,6 +34,8 @@ export interface Customer {
 }
 
 export interface Order {
+  pickupConfirmed?:boolean;
+  riderStage?:string;
   id: number;
   cust: string;
   restaurantName?: string;
@@ -52,6 +54,9 @@ export interface Order {
 
 export interface Ticket {
   id: number;
+  orderId?:number|null;
+  releaseStatus?:string|null;
+  restaurantId?:number|null;
   who: 'Restaurant' | 'Rider' | 'Customer';
   name: string;
   msg: string;

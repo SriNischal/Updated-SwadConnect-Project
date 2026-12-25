@@ -1,3 +1,4 @@
+import { canUseDeviceLocation,currentDevicePosition } from '@swad/shared';
 import { Link } from 'react-router-dom';
 import { CONNECTED, connected } from '../services/connected';
 import { useState } from 'react';
@@ -39,12 +40,12 @@ export default function Profile() {
     finally{setLocating(false);}
   }
   function useKitchenGps(){
-    if(!navigator.geolocation||!window.isSecureContext){setMapStatus('GPS requires permission and HTTPS or localhost.');return;}
+    if(!canUseDeviceLocation()){setMapStatus('GPS requires permission and HTTPS or localhost.');return;}
     setLocating(true);setMapStatus('Requesting location permission…');
-    navigator.geolocation.getCurrentPosition(pos=>{
+    void currentDevicePosition({enableHighAccuracy:true,timeout:15000,maximumAge:0}).then(pos=>{
       setP(old=>({...old,coordinates:{lat:pos.coords.latitude,lng:pos.coords.longitude}}));
       setMapStatus('GPS pin added. Confirm you are at the kitchen before saving.');setLocating(false);
-    },()=>{setMapStatus('Could not get GPS location. You can use the address or enter coordinates manually.');setLocating(false);},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    }).catch(()=>{setMapStatus('Could not get GPS location. You can use the address or enter coordinates manually.');setLocating(false);});
   }
 
   const bind = (k: TextKey, type = 'text') => ({
@@ -63,7 +64,7 @@ export default function Profile() {
         <PartnerSection title="Basics" icon="store"/>
         <div className="form partner-profile-fields">
           <div className="f"><Field label="Restaurant name" {...bind('name')} aria-invalid={!!error} aria-describedby={error?"restaurant-name-error":undefined}/>{error&&<p className="partner-field-error" role="alert" id="restaurant-name-error">{error}</p>}</div>
-          {CONNECTED&&<div className="f"><label className="lab">FSSAI licence reference<input value={p.fssaiNumber??''} onChange={e=>setP({...p,fssaiNumber:e.target.value})}/></label><p className="m">Admin reviews the licence offline before approval.</p></div>}
+          {CONNECTED&&<div className="f"><label className="lab">FSSAI licence reference<input value={p.fssaiNumber??''} onChange={e=>setP({...p,fssaiNumber:e.target.value})}/></label><p className="m">Save the licence reference, then <Link to="/tools/verification">submit a business document for admin review</Link>. Offline review remains available.</p></div>}
           <Field label="Cuisines" span="h6" placeholder="Comma separated, e.g. Biryani, Mughlai" {...bind('cuisines')} />
           <div className="f">
             <label className="lab" htmlFor="p_desc">

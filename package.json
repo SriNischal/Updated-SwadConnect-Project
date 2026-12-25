@@ -15,7 +15,10 @@
     "dev:customer": "npm run dev -w @swad/customer",
     "build": "npm run build -w @swad/admin -w @swad/partner -w @swad/rider -w @swad/customer",
     "typecheck": "npm run typecheck -w @swad/admin -w @swad/partner -w @swad/rider -w @swad/customer",
-    "dev:backend": "cd backend && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+    "dev:backend": "cd backend && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
+    "mobile:prepare": "node scripts/mobile.mjs prepare",
+    "mobile:android": "node scripts/mobile.mjs android",
+    "mobile:open": "node scripts/mobile.mjs open"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

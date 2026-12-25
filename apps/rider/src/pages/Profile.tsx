@@ -14,14 +14,14 @@ export default function Profile() {
   const s=useRider();
   const toast=useToast();
   const [p,setP]=useState<RiderProfile>(s.p);
-  const [nameError,setNameError]=useState('');
+  const [nameError,setNameError]=useState(''),[saving,setSaving]=useState(false),[saveError,setSaveError]=useState('');
   const keys=Object.keys(DOC_NAMES) as DocKey[];
   const verified=keys.filter(k=>s.docs[k]===2).length;
   const bind=(k:keyof RiderProfile)=>({id:`p_${k}`,value:p[k],onValue:(v:string)=>{setP(old=>({...old,[k]:v}));if(k==='name')setNameError('');}});
   return <>
     <RiderHeading title="Profile" description="Manage documents, personal details and payment information."/>
     <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/documents">Verification options</Link><Link className="btn alt sm" to="/tools/alerts">Alert preferences</Link></div>
-    <section className="card rider-panel rider-documents">
+    {CONNECTED?<section className="card rider-panel rider-documents"><RiderSection title="Rider eligibility" icon="shield" actions={<Badge tone={s.kycStatus==='verified'?'ok':'warn'}>{s.kycStatus??'Pending'}</Badge>}/><p className="m">Review identity and vehicle eligibility through an offline admin review. Do not upload personal documents or banking credentials in this pilot.</p><Link className="btn alt" to="/tools/documents">View verification request</Link></section>:<section className="card rider-panel rider-documents">
       <RiderSection title="Documents" icon="shield" actions={<Badge tone={verified===keys.length?'ok':'warn'}>{verified}/{keys.length} verified</Badge>}/>
       <progress className="bonus-progress document-progress" max={keys.length} value={verified} aria-label="Documents verified"/>
       <div className="rider-doc-list">
@@ -32,11 +32,11 @@ export default function Profile() {
         </div>)}
       </div>
       {CONNECTED?<p className="m">Verification is performed by an admin after offline document review. Do not upload personal documents to this local project.</p>:<div className="rider-demo-controls"><div><b>Demo verification</b><span className="m">No actual file is uploaded. Verification is simulated.</span></div><button className="btn alt sm" onClick={()=>{s.verifyAll();toast('All documents verified');}}>Demo: verify all</button></div>}
-    </section>
-    <form className="rider-profile-form" noValidate onSubmit={e=>{
+    </section>}
+    <form className="rider-profile-form" noValidate onSubmit={async e=>{
       e.preventDefault();
       if(!p.name.trim()){setNameError('Name is required');document.getElementById('p_name')?.focus();return;}
-      s.saveProfile(p);toast('Profile saved');
+      if(saving)return;setSaving(true);setSaveError('');try{if(CONNECTED)await connected.command('saveProfile',[p]);else s.saveProfile(p);toast('Profile saved');}catch(e){setSaveError(e instanceof Error?e.message:'Unable to save profile');}finally{setSaving(false);}
     }}>
       <div className="rider-profile-grid">
         <section className="card rider-panel rider-personal">
@@ -69,7 +69,7 @@ export default function Profile() {
           </section>
         </div>}
       </div>
-      <div className="rider-save-bar"><button className="btn" type="submit"><RiderIcon name="check"/> Save profile</button></div>
+      {CONNECTED&&<p className="m">Changes to name, city, vehicle or registration may require renewed review and taking you offline. Finish any active assignment first.</p>}{saveError&&<p role="alert" className="rider-field-error">{saveError}</p>}<div className="rider-save-bar"><button className="btn" disabled={saving} type="submit"><RiderIcon name="check"/> Save profile</button></div>
     </form>
   </>;
 }

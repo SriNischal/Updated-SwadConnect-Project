@@ -1,3 +1,4 @@
+import {DispatchQueue,OrderCases,PaymentMonitor,SettlementPanel,ReviewsPanel,AuditPanel,ReportsPanel,PrivacyPanel,SystemPanel} from './AdminOperations';
 import { CashReconciliation, IntegrationStatusPanel, CouponManager, PaymentLedger, WorkflowReview, FeatureCenter, choice, textField, numberField, dateField, timeField, checkField, noteField, localToday, type FeatureModule } from '@swad/ui';
 import { inr, LIVE_ORDER_STATUSES } from '@swad/shared';
 import { useAdmin } from '../store/useAdminStore';
@@ -35,6 +36,19 @@ export default function PlatformTools(){
     {id:'integrations',category:'Reports & monitoring',title:'Integration settings',icon:'settings',description:'Check provider configuration without exposing credentials.',extra:<IntegrationStatusPanel client={connected}/>,dependency:'Server-side provider configuration, secrets management and health checks are required',fields:[choice('provider','Service',['Maps and routes','Payments','OTP and SMS','Push notifications','Private storage','Masked calling','Email']),choice('env','Environment',['Test','Production'],'Test'),checkField('ready','Configuration reviewed by administrator')],notice:'Never paste API keys or secrets into frontend forms. Actual provider credentials must stay on the backend.'}
   ];
   if(CONNECTED){
+    const replace=(id:string,changes:Partial<FeatureModule>)=>Object.assign(modules.find(m=>m.id===id)!,{dependency:undefined,fields:undefined,records:undefined,metrics:undefined,notice:undefined,checklist:undefined,...changes});
+    replace('dispatch',{description:'Monitor unassigned accepted and ready orders and assign eligible riders.',extra:<DispatchQueue/>});
+    replace('payments',{description:'Browse actual server payment intents; review eligible full refunds.',extra:<PaymentMonitor/>});
+    replace('refunds',{description:'Review captured payment exceptions and submit eligible full refunds.',extra:<PaymentMonitor reviewOnly/>});
+    replace('settlements',{title:'Settlement records',description:'Filter delivered-order amounts and record verified external transfers.',extra:<SettlementPanel/>});
+    replace('verification',{description:'Review restaurant documents, rider verification and pre-pickup release requests.',extra:<ReviewsPanel/>});
+    replace('risk',{title:'Order exception review',description:'Investigate stuck orders with audited case decisions. No automated fraud scoring.',extra:<OrderCases/>});
+    replace('audit',{description:'Search server audit history within a date window and export the current page.',extra:<AuditPanel/>});
+    replace('reports',{description:'Filter actual order records by period and export the current page.',extra:<ReportsPanel/>});
+    modules.push({id:'order-cases',category:'Operations',title:'Order exception cases',icon:'support',description:'Review delivery-code and non-delivery cases without bypassing verification.',extra:<OrderCases/>},
+      {id:'privacy',category:'Risk & governance',title:'Privacy request queue',icon:'shield',description:'Track customer privacy requests and their linked support tickets.',extra:<PrivacyPanel/>},
+      {id:'system',category:'Reports & monitoring',title:'Background job monitoring',icon:'activity',description:'Inspect current job counts and recent processing outcomes.',extra:<SystemPanel/>});
+
     Object.assign(modules.find(m=>m.id==='zones')!,{description:'Configure enforceable city and locality serviceability rules.',dependency:undefined,fields:undefined,records:undefined,extra:<DeliveryZones/>});
     modules.push({id:'cash-reconciliation',category:'Finance',title:'COD cash reconciliation',icon:'money',description:'Verify rider collection receipts and update outstanding COD balances.',extra:<CashReconciliation client={connected}/>,links:[{to:'/riders',label:'Rider accounts'}]});
   }

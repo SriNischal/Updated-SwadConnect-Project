@@ -15,6 +15,11 @@ export interface Delivery {
   pay: RiderPay;
   cod: boolean;
   amt: number; // cash to collect
+  assignmentReleased?:boolean;
+  codeRetryAt?:number|null;
+  kitchenReady?:boolean;
+  pickupRequired?:boolean;
+  pickupConfirmed?:boolean;
   otp: string; // demo only: the server must never send this to the rider
   at: number;
 }
@@ -44,6 +49,7 @@ export interface Ticket {
 }
 
 export interface RiderData {
+  kycStatus?:"pending"|"verified"|"suspended";
   earningsSummary?:{today:number;week:number;n:number}|null;
   theme: Theme;
   signedOut: boolean;

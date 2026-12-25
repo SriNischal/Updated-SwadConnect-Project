@@ -56,6 +56,7 @@ def partner_action(db,u,r,action,a):
         o=order_by_id(db,a[0],u,"partner",r)
         if action=="acceptOrder":
             if o["status"]!="placed":fail("Order is no longer awaiting acceptance",409)
+            if o["accept_deadline"] and o["accept_deadline"]<=now():fail("Acceptance deadline passed. The background worker will expire this order.",409)
             eta=integer(a[1],1,240)
             db.execute("UPDATE orders SET accepted_at=?,prep_minutes=? WHERE id=?",(now(),eta,o["id"]))
             event(db,o,"accepted",u)
@@ -139,25 +140,33 @@ def rider_action(db,u,action,a):
         new={k:text(v.get(k,p.get(k,"")),200,k in ("name","city","vehicle")) for k in DEFAULT_RIDER if k not in ("bank","ifsc","emg","emgp")}
         new.update(bank="",ifsc="",emg="",emgp="") # Do not collect sensitive banking/contact details in development.
         if active and not same(new["city"],p["city"]): fail("Finish active delivery before changing city",409)
+        from .rider_ops import profile_identity_changed
+        profile_identity_changed(db,r,new,active)
         db.execute("UPDATE rider_profiles SET profile=? WHERE user_id=?",(dump(new),uid))
         db.execute("UPDATE users SET name=? WHERE id=?",(new["name"],uid))
     elif action=="setShift":db.execute("UPDATE rider_profiles SET shift=? WHERE user_id=?",(choice(a[0],("full","part")),uid))
     elif action=="toggleOnline":
         if not r["online"]:
             if r["kyc"]!="verified" or not p.get("city"):fail("Admin verification and a city are required",409)
-            db.execute("UPDATE rider_profiles SET online=1,since=? WHERE user_id=?",(now(),uid))
+            from .rider_ops import start_session
+            started=now()
+            db.execute("UPDATE rider_profiles SET online=1,since=? WHERE user_id=?",(started,uid))
+            start_session(db,r,started)
         else:
-            if active:fail("Finish your current delivery first",409)
-            db.execute("UPDATE rider_profiles SET online=0,mins=mins+? WHERE user_id=?",(max(0,(now()-r["since"])/60000),uid))
+            if active or one(db,"SELECT id FROM orders WHERE rider_id=? AND status NOT IN ('cancelled','rejected','delivered')",(uid,)):fail("Finish or decline your current assignment first",409)
+            from .rider_ops import end_session
+            ended=now()
+            db.execute("UPDATE rider_profiles SET online=0,mins=mins+? WHERE user_id=?",(max(0,(ended-r["since"])/60000),uid))
+            end_session(db,r,ended)
     elif action in ("accept","reject"):
         o=one(db,"SELECT * FROM orders WHERE id=?",(identifier(a[0]),))
         if not o or o["status"] not in ("accepted","ready") or o["rider_id"] not in (None,uid) or o["rider_stage"] not in ("","req") or not same(p["city"],load(o["payload"])["restaurantCity"]):
             fail("Delivery request is no longer available",409)
         if r["kyc"]!="verified" or not r["online"]:fail("Go online as a verified rider first",409)
         if action=="reject":
-            db.execute("INSERT INTO delivery_rejections VALUES(?,?) ON CONFLICT DO NOTHING",(o["id"],uid))
+            rejected=db.execute("INSERT INTO delivery_rejections VALUES(?,?) ON CONFLICT DO NOTHING",(o["id"],uid)).rowcount
             if o["rider_id"]==uid:db.execute("UPDATE orders SET rider_id=NULL,rider_stage='' WHERE id=?",(o["id"],))
-            db.execute("UPDATE rider_profiles SET rejected=rejected+1 WHERE user_id=?",(uid,))
+            if rejected:db.execute("UPDATE rider_profiles SET rejected=rejected+1 WHERE user_id=?",(uid,))
         else:
             if active or one(db,"SELECT id FROM orders WHERE rider_id=? AND id<>? AND status NOT IN ('delivered','cancelled','rejected')",(uid,o["id"])):fail("Finish your current delivery first",409)
             if one(db,"SELECT 1 FROM delivery_rejections WHERE order_id=? AND rider_id=?",(o["id"],uid)): fail("You already rejected this request",409)
@@ -172,6 +181,7 @@ def rider_action(db,u,action,a):
         if transition.get(o["rider_stage"])!=to:fail("Invalid delivery step",409)
         if to=="picked":
             if o["status"]!="ready":fail("Wait for the restaurant to mark food ready",409)
+            if o["pickup_required"] and (not o["pickup_confirmed_at"] or o["pickup_confirmed_rider"]!=uid):fail("Ask the restaurant to confirm pickup first",409)
             event(db,o,"picked",u)
         db.execute("UPDATE orders SET rider_stage=? WHERE id=?",(to,o["id"]))
         notify(db,o["customer_id"],"Delivery update",f"Order #{o['id']}: "+{"atRest":"Rider reached the kitchen","picked":"Food picked up","atCust":"Rider reached your address"}[to],preference=("notifications","orders"))
@@ -206,10 +216,14 @@ def admin_action(db,u,action,a):
         if action=="verifyRestaurantDocuments":
             p=profile(load(r["profile"]))
             if not p.get("fssaiNumber"):fail("Restaurant must enter its licence reference before review",409)
+            from .partner_ops import enforce_document_review
+            enforce_document_review(db,r)
             db.execute("UPDATE restaurants SET docs_checked=1 WHERE id=?",(r["id"],))
         elif action=="approveRestaurant":
             p=profile(load(r["profile"]))
-            if not r["docs_checked"]:fail("Review the restaurant licence offline before approval",409)
+            from .partner_ops import enforce_document_review
+            enforce_document_review(db,r)
+            if not r["docs_checked"]:fail("Review the restaurant licence before approval",409)
             db.execute("UPDATE restaurants SET status='approved',accepting=0 WHERE id=?",(r["id"],))
             notify(db,r["owner_id"],"Restaurant approved","Your kitchen is approved. Turn on accepting orders to go live.")
         elif action=="suspendRestaurant":
@@ -221,10 +235,15 @@ def admin_action(db,u,action,a):
         if not r:fail("Rider not found",404)
         if action=="verifyRider":
             if not load(r["profile"]).get("city"):fail("Rider must complete their profile before verification")
-            db.execute("UPDATE rider_profiles SET kyc='verified',docs=? WHERE user_id=?",(dump({k:2 for k in DOCS}),r["user_id"]))
+            from .rider_ops import prevent_legacy_verification
+            if prevent_legacy_verification(db,r):db.execute("UPDATE rider_profiles SET kyc='verified' WHERE user_id=?",(r["user_id"],))
+            else:db.execute("UPDATE rider_profiles SET kyc='verified',docs=? WHERE user_id=?",(dump({k:2 for k in DOCS}),r["user_id"]))
         elif action=="suspendRider":
             if one(db,"SELECT id FROM orders WHERE rider_id=? AND status NOT IN ('cancelled','rejected','delivered')",(r["user_id"],)):fail("Resolve active rider deliveries before suspension",409)
-            db.execute("UPDATE rider_profiles SET kyc='suspended',online=0 WHERE user_id=?",(r["user_id"],))
+            from .rider_ops import end_session
+            ended=now()
+            end_session(db,r,ended)
+            db.execute("UPDATE rider_profiles SET kyc='suspended',mins=mins+CASE WHEN online=1 THEN greatest(0,(?-since)/60000) ELSE 0 END,online=0 WHERE user_id=?",(ended,r["user_id"]))
         else:
             if one(db,"SELECT 1 FROM cash_deposits WHERE rider_id=? AND status='pending'",(r["user_id"],)):fail("Review the rider's pending receipt in Cash reconciliation first",409)
             if r["cash"]<=0:fail("No cash to collect",409)
@@ -237,7 +256,7 @@ def admin_action(db,u,action,a):
         if not c["blocked"]:db.execute("DELETE FROM sessions WHERE user_id=?",(c["id"],))
     elif action=="cancelOrder":
         o=order_by_id(db,a[0],u,"admin")
-        if o["status"] in CLOSED or o["status"]=="picked":fail("Cannot cancel a closed or collected order",409)
+        if o["status"] in CLOSED or o["status"]=="picked" or (o["pickup_confirmed_at"] and o["pickup_confirmed_rider"]==o["rider_id"]):fail("Cannot cancel a closed or collected order. Contact operations support.",409)
         db.execute("UPDATE orders SET reason=? WHERE id=?",(text(a[1],300,True),o["id"]))
         event(db,o,"cancelled",u)
     elif action=="assignRider":
@@ -246,6 +265,7 @@ def admin_action(db,u,action,a):
         r=one(db,"SELECT * FROM rider_profiles WHERE user_id=?",(identifier(a[1]),))
         if not r or r["kyc"]!="verified" or not r["online"] or not same(load(r["profile"])["city"],load(o["payload"])["restaurantCity"]):fail("Select an online verified rider in the same city",409)
         if one(db,"SELECT id FROM orders WHERE rider_id=? AND id<>? AND status NOT IN ('delivered','rejected','cancelled')",(r["user_id"],o["id"])):fail("Rider already has a delivery",409)
+        if one(db,"SELECT 1 FROM rider_release_requests WHERE order_id=? AND rider_id=? AND status='approved'",(o["id"],r["user_id"])):fail("Select a different rider; this rider was released from the order",409)
         db.execute("DELETE FROM delivery_rejections WHERE order_id=? AND rider_id=?",(o["id"],r["user_id"]))
         db.execute("UPDATE orders SET rider_id=?,rider_stage='req' WHERE id=?",(r["user_id"],o["id"]))
     elif action in ("replyTicket","resolveTicket"):
@@ -253,7 +273,9 @@ def admin_action(db,u,action,a):
         if not t:fail("Ticket not found",404)
         if action=="replyTicket":
             msg=text(a[1],3000,True);db.execute("UPDATE tickets SET reply=? WHERE id=?",(msg,t["id"]));notify(db,t["user_id"],"Support reply",msg)
-        else:db.execute("UPDATE tickets SET status='resolved' WHERE id=?",(t["id"],));notify(db,t["user_id"],"Support update",f"Ticket #{t['id']} resolved")
+        else:
+            if one(db,"SELECT 1 FROM rider_release_requests WHERE ticket_id=? AND status='pending'",(t["id"],)):fail("Review the pending rider release request before resolving this ticket",409)
+            db.execute("UPDATE tickets SET status='resolved' WHERE id=?",(t["id"],));notify(db,t["user_id"],"Support update",f"Ticket #{t['id']} resolved")
     elif action in ("setSetting","toggleZone","saveSettings"):
         s=settings(db)
         if action=="setSetting":
@@ -265,7 +287,9 @@ def admin_action(db,u,action,a):
         db.execute("UPDATE platform_settings SET data=? WHERE id=1",(dump(s),))
     elif action=="markPaid":
         key=text(a[0],60,True); ref=text(a[1],100,True)
-        if not any(row["key"]==key for row in payout_rows(db)):fail("Delivered order settlement not found",404)
+        if not re.fullmatch(r"[rd]:[0-9]{1,19}",key) or int(key[2:])>2**63-1:fail("Invalid settlement reference")
+        o=one(db,"SELECT id,rider_id FROM orders WHERE id=? AND status='delivered'",(int(key[2:]),))
+        if not o or (key.startswith("d:") and not o["rider_id"]):fail("Delivered order settlement not found",404)
         if one(db,"SELECT 1 FROM settlements WHERE key=?",(key,)):fail("Settlement already recorded",409)
         db.execute("INSERT INTO settlements(key,paid_at,actor_id,reference) VALUES(?,?,?,?)",(key,now(),uid,ref))
         audit(db,uid,"Offline settlement recorded: "+key)

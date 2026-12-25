@@ -314,3 +314,21 @@
 /* A previous success toast must not cover a newly opened modal's actions.
    Current modal validation is inline; success messages appear after closing. */
 body:has(.modal) .toast { visibility: hidden; }
+
+/* Phase 4 connected operations: responsive forms and compact, readable queues. */
+.ops-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.8rem;margin:0 0 1rem;min-width:0}
+.ops-filters>.sc-feature-field{flex:1 1 10rem;min-width:0;max-width:19rem;margin:0}
+.ops-filters>.admin-search{flex:1 1 13rem;min-width:0;max-width:27rem}
+.ops-filters .btn{min-height:44px;white-space:normal}
+.ops-form{display:grid;gap:.8rem;min-width:0;overflow-wrap:anywhere}
+.ops-form .sc-feature-field{margin:0;min-width:0}
+.ops-form textarea,.ops-form select,.ops-form input:not([type=checkbox]){width:100%;max-width:100%;min-width:0}
+.ops-form .btn{min-height:44px;white-space:normal}
+.ops-check{display:flex;align-items:flex-start;gap:.65rem;min-height:44px;line-height:1.45;padding:.35rem .1rem;cursor:pointer}
+.ops-check input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;margin:.12rem 0 0;accent-color:var(--accent,#198550)}
+.ops-warning{background:#fff4dc;color:#77460b;border:1px solid #edce91;border-radius:10px;padding:.75rem;line-height:1.5}
+.ops-case-summary{display:grid;gap:.5rem;padding:.8rem;border:1px solid var(--line,#dfe4e0);border-radius:12px;overflow-wrap:anywhere}
+.ops-case-summary>.badge{justify-self:start}
+.ops-summary{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.65rem 0;padding:.75rem;background:var(--surface-soft,#f5f7f6);border-radius:10px}
+.ops-wrap{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:600px){.ops-filters{display:grid;grid-template-columns:minmax(0,1fr)}.ops-filters>.sc-feature-field,.ops-filters>.admin-search{max-width:none;width:100%}.ops-filters>.btn{width:100%}.ops-summary{align-items:flex-start}.ops-form .btn{width:100%}.ops-form textarea,.ops-form select,.ops-form input:not([type=checkbox]){font-size:1rem}}

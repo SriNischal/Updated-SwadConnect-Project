@@ -1,0 +1,18 @@
+{
+  "appId": "com.swadconnect.admin",
+  "appName": "Swad Admin",
+  "webDir": "dist",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "cleartext": false
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "App": {}
+  }
+}

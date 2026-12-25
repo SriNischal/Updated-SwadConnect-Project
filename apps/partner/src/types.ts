@@ -13,6 +13,9 @@ export interface PartnerOrder {
   note: string;
   settlement?:{gross:number;commission:number;gst:number;net:number};
   paid?:boolean;
+  acceptDeadline?:number;
+  pickupRequired?:boolean;
+  pickupConfirmed?:boolean;
   why?: string; // rejection reason
 }
 

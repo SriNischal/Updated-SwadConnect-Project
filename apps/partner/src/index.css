@@ -396,3 +396,16 @@ body:has(.modal) .toast { visibility:hidden; }
 .partner-import-preview .partner-import-photo-row { display:flex; align-items:center; gap:.65rem; min-width:0; }
 .partner-import-photo-row > img { width:3.25rem; height:3.25rem; flex:none; object-fit:cover; border-radius:.5rem; }
 .partner-import-preview .partner-import-photo-copy { display:flex; flex-direction:column; gap:.2rem; min-width:0; flex:1; align-items:flex-start; padding:0; border:0; overflow-wrap:anywhere; }
+
+/* Partner operations: one-column touch-first controls and compact finance cards. */
+.partner-op{min-width:0;overflow-wrap:anywhere;display:grid;gap:1rem}
+.partner-op form,.partner-op .sc-feature-panel{min-width:0;display:grid;gap:.75rem}
+.partner-op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.65rem;margin:.35rem 0}
+.partner-op-grid>div{min-width:0;background:var(--surface,transparent);padding:.65rem;border:1px solid var(--border,#dadcda);border-radius:10px;display:grid;gap:.25rem}
+.partner-op-grid strong{font-size:clamp(1rem,2vw,1.3rem)}
+.partner-op-check{display:flex;align-items:center;gap:.65rem;line-height:1.45;min-height:44px}
+.partner-op-check input{width:20px;height:20px;flex:0 0 20px}
+.partner-op-event{padding:.75rem;border:1px solid var(--border,#dadcda);border-radius:12px;display:grid;gap:.35rem;min-width:0}
+.partner-op input[type=file]{width:100%;max-width:100%;font-size:.9rem}
+.partner-op button,.partner-op .btn{min-height:44px;white-space:normal}
+@media(max-width:480px){.partner-op-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.partner-op .sc-feature-actions{flex-wrap:wrap}.partner-op .sc-feature-form{grid-template-columns:minmax(0,1fr)}.partner-op .btn{width:100%}}

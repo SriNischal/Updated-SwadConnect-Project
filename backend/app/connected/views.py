@@ -100,7 +100,7 @@ def rider_focus(db,u,path):
       coalesce(sum((payload::jsonb#>>'{riderPay,t}')::numeric) FILTER(WHERE delivered_at>?),0) today,
       coalesce(sum((payload::jsonb#>>'{riderPay,t}')::numeric),0) week
       FROM orders WHERE rider_id=? AND status='delivered' AND delivered_at>?""",(t-86400000,t-86400000,uid,t-7*86400000))
-    return dict(online=bool(r["online"]),since=r["since"],mins=r["mins"],shift=r["shift"],p=p,docs=load(r["docs"]),
+    return dict(kycStatus=r["kyc"],online=bool(r["online"]),since=r["since"],mins=r["mins"],shift=r["shift"],p=p,docs=load(r["docs"]),
         orders=[rider_order(o,uid,True) for o in active]+[rider_order(o,uid) for o in available],
         cash=rupees(r["cash"]),rej=r["rejected"],tickets=tickets_for(db,uid) if path=="/help" else [],
         earningsSummary=earnings,signedOut=False)
@@ -138,12 +138,12 @@ def customer_catalogue(db,base,city,extra_ids,include_city=True):
 @router.get("/{role}/view")
 def application_view(role:Role, request:Request, path:Annotated[str,Query(max_length=220)]="/",
                      restaurant_id:int|None=None,city:Annotated[str|None,Query(max_length=100)]=None,
-                     cart_restaurant:Annotated[str|None,Query(max_length=100)]=None):
+                     cart_restaurant:Annotated[str|None,Query(max_length=100)]=None,ops_dashboard:bool=False):
     with transaction() as db:
         u=actor(db,request,role)
-        if role=="admin" and path in ("/","/orders","/customers","/restaurants","/riders","/support","/settings","/tools/zones","/tools/cash-reconciliation","/tools/scheduled-orders"):
+        if role=="admin" and path in ("/","/orders","/customers","/restaurants","/riders","/support","/settings","/tools/zones","/tools/cash-reconciliation","/tools/scheduled-orders","/payouts","/tools/dispatch","/tools/payments","/tools/refunds","/tools/settlements","/tools/risk","/tools/order-cases","/tools/verification","/tools/privacy","/tools/audit","/tools/reports","/tools/system","/tools"):
             base=dict(signedOut=False,pendingCounts=pending(db),rests=[],riders=[],custs=[],orders=[],tickets=[],settlementRows=[],paid={})
-            if path=="/":base["dashboard"]=dashboard(db)
+            if path=="/" and not ops_dashboard:base["dashboard"]=dashboard(db)
             if path=="/settings":
                 platform=settings(db)
                 for area in rows(db,"SELECT DISTINCT profile::jsonb->>'area' area FROM restaurants"):
@@ -151,7 +151,7 @@ def application_view(role:Role, request:Request, path:Annotated[str,Query(max_le
                 base.update(set=platform,admins=[dict(id=x["id"],n=x["name"],r="Admin") for x in rows(db,"SELECT id,name FROM users WHERE role='admin' AND blocked=0")],
                     log=[dict(t=x["at"],a=x["action"]) for x in rows(db,"SELECT at,action FROM audit_log ORDER BY id DESC LIMIT 300")])
             return base
-        if role=="partner" and path in ("/","/menu","/orders","/reviews","/profile","/offers","/ads","/staff","/help","/tools/inventory","/tools/scheduled-orders"):
+        if role=="partner" and path in ("/","/menu","/orders","/reviews","/profile","/offers","/ads","/staff","/help","/tools/inventory","/tools/scheduled-orders","/payouts","/tools/verification","/tools/handover","/tools/banking","/tools/reports","/tools/operations"):
             r,base=partner_base(db,u,restaurant_id);rid=r["id"]
             if path=="/":
                 base["overviewStats"]=partner_overview(db,rid)
@@ -163,7 +163,7 @@ def application_view(role:Role, request:Request, path:Annotated[str,Query(max_le
                     base["dishes"]=[dict(id=x["id"],n=x["name"]) for x in rows(db,"SELECT id,data::jsonb->>'n' name FROM dishes WHERE restaurant_id=? AND deleted=0 ORDER BY id",(rid,))]
             elif path=="/help":base["tickets"]=tickets_for(db,u["id"],rid)
             return base
-        if role=="rider" and path in ("/","/deliveries","/earnings","/incentives","/profile","/help","/tools/cash"):
+        if role=="rider" and path in ("/","/deliveries","/earnings","/incentives","/profile","/help","/tools/cash","/tools/payout","/tools/performance","/tools/navigation","/tools/proof","/tools/communication","/tools/documents","/tools/safety","/tools/shifts","/tools/notifications","/tools"):
             return rider_focus(db,u,path)
         if role=="customer":
             base=customer_base(db,u)
@@ -175,7 +175,7 @@ def application_view(role:Role, request:Request, path:Annotated[str,Query(max_le
                 order=one(db,"SELECT * FROM orders WHERE id=? AND customer_id=?",(int(path[8:]),uid))
                 orders=[order] if order else []
                 if order:extra_ids.append(load(order["payload"])["restaurantId"])
-            elif path in ("/orders","/account/services/schedule","/account/services/group","/account/services/rewards"):
+            elif path in ("/orders","/help","/account/services/receipts","/account/services/refunds","/account/services/security","/account/services/support-chat","/account/services/schedule","/account/services/group","/account/services/rewards"):
                 orders=[] # independent, server-paginated history
             elif path in ("/","/search","/checkout") or path.startswith("/r/"):
                 orders=rows(db,"SELECT * FROM orders WHERE customer_id=? AND status NOT IN ('delivered','cancelled','rejected') ORDER BY id DESC",(uid,))
@@ -189,7 +189,7 @@ def application_view(role:Role, request:Request, path:Annotated[str,Query(max_le
                 base["pastRestaurantIds"]=[x["public_id"] for x in rows(db,"""SELECT DISTINCT r.public_id FROM orders o
                     JOIN restaurants r ON r.id=o.restaurant_id WHERE o.customer_id=? AND o.status NOT IN ('cancelled','rejected')
                     AND swad_city(r.profile::jsonb->>'city')=swad_city(?)""",(uid,city))]
-            if path in ("/help","/account") or path.startswith("/account/services"):
+            if path=="/account" or (path.startswith("/account/services") and path not in ("/account/services/receipts","/account/services/refunds","/account/services/security","/account/services/support-chat")):
                 base["tickets"]=tickets_for(db,uid)
             base["orders"]=customer_orders_batch(db,orders)
             base["deliveryZones"]=[dict(area=z["area"],enabled=z["enabled"],radius=float(z["radius_km"]),minimum=rupees(z["minimum_paise"]))
@@ -257,9 +257,9 @@ def admin_tickets(request:Request,limit:Limit=25,cursor:Cursor=None,q:Search=Non
         actor(db,request,"admin");conditions=["t.id<?"];args=[after or MAX_ID]
         if status:conditions.append("t.status=?");args.append(status)
         if q:
-            conditions.append("""position(? in lower(concat_ws(' ',u.name,CASE u.role WHEN 'partner' THEN 'Restaurant' ELSE u.role END,t.subject,t.message,t.reply)))>0""");args.append(q.strip().lower())
-        records=rows(db,"SELECT t.*,u.name,u.role FROM tickets t JOIN users u ON u.id=t.user_id WHERE "+" AND ".join(conditions)+" ORDER BY t.id DESC LIMIT ?",(*args,limit+1))
-        return {**page_result(records,limit,lambda rs:[dict(id=t["id"],who={"partner":"Restaurant","rider":"Rider","customer":"Customer"}.get(t["role"],"Customer"),name=t["name"],msg=t["subject"]+": "+t["message"],st=t["status"],at=t["at"],reply=t["reply"]) for t in rs],lambda r:str(r["id"])),
+            conditions.append("""position(? in lower(concat_ws(' ',u.name,CASE u.role WHEN 'partner' THEN 'Restaurant' ELSE u.role END,t.subject,t.message,t.reply,t.id::text,t.order_id::text,t.restaurant_id::text)))>0""");args.append(q.strip().lower())
+        records=rows(db,"SELECT t.*,u.name,u.role,rr.status release_status FROM tickets t JOIN users u ON u.id=t.user_id LEFT JOIN rider_release_requests rr ON rr.ticket_id=t.id WHERE "+" AND ".join(conditions)+" ORDER BY t.id DESC LIMIT ?",(*args,limit+1))
+        return {**page_result(records,limit,lambda rs:[dict(id=t["id"],who={"partner":"Restaurant","rider":"Rider","customer":"Customer"}.get(t["role"],"Customer"),name=t["name"],msg=t["subject"]+": "+t["message"],orderId=t["order_id"],restaurantId=t["restaurant_id"],releaseStatus=t["release_status"],st=t["status"],at=t["at"],reply=t["reply"]) for t in rs],lambda r:str(r["id"])),
             "counts":counts(db,"SELECT status key,count(*) n FROM tickets GROUP BY status")}
 
 @router.get("/partner/menu/page")

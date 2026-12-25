@@ -1,6 +1,6 @@
 # SwadConnect — Connected food delivery platform
 
-All four React/Vite/TypeScript apps now share the FastAPI + PostgreSQL backend. The prior premium UI and optional browser-only demo are retained. **Connected mode is the default.** This is a runnable development platform, not a production deployment.
+All four React/Vite/TypeScript apps now share the FastAPI + PostgreSQL backend. The prior premium UI and optional sample-data demo are retained. **Connected mode is the default.** This is a runnable development platform, not a production deployment.
 
 | Application | Folder | Local URL |
 | --- | --- | --- |
@@ -9,6 +9,10 @@ All four React/Vite/TypeScript apps now share the FastAPI + PostgreSQL backend. 
 | Rider | apps/rider | http://localhost:5183 |
 | Customer | apps/customer | http://localhost:5184 |
 | Shared API | backend | http://localhost:8000/docs |
+
+## Android and iOS mobile QA builds
+
+All four role-specific React applications now have Capacitor native projects, app identities, icons and foreground GPS adapters. Build an Android sample-data preview APK, a USB-connected debug APK, or prepare an iOS Xcode project. See [Mobile review and installation guide](docs/mobile-apps.md). These are hybrid test apps, not app-store releases.
 
 ## Phase 3 connected business workflows
 
@@ -156,3 +160,40 @@ Start with [connected integration guide](docs/connected-integrations.md). It sup
 ## PostgreSQL migration
 
 The active connected backend is PostgreSQL-only. See [PostgreSQL setup and migration](docs/postgresql-migration.md) for installation, existing SQLite data migration, test results and scale limitations. The SQLite import program is offline-only; there is no hidden SQLite fallback.
+
+## Phase 4 — Customer operational workflows
+
+See [customer operations and upgrade guide](docs/phase4-customer-operations.md). This increment adds optional phone-verified signup, current-menu reorder validation, structured pre-acceptance cancellation, stored-order summaries and refund status, paginated support cases, password/session controls and durable account-deletion request intake. Migration 007 applies automatically. Keep the existing PostgreSQL database, backend .env and matching handover key. Separate customer Android debug builds can be generated with the existing mobile scripts. Existing provider configurations are still required; production privacy deletion, statutory invoicing, external provider verification and launch gates remain open.
+
+## Phase 4 — Restaurant Partner operational workflows
+
+See [partner operations and upgrade guide](docs/phase4-partner-operations.md). This
+increment preserves the Phase 4 customer workflows and adds outlet-scoped
+acceptance deadlines, preparation updates, optional two-sided pickup
+confirmation, pilot private business-document review, linked support tickets
+and paginated settlement history. Migration 008 is additive and applied at
+backend startup. Default policies preserve existing orders. Run the
+background worker before enabling automatic acceptance deadlines. Provider
+onboarding, staff account permissions and production-grade document handling
+remain separate launch work.
+
+## Phase 4 — Rider operational workflows
+
+See [rider operations and upgrade guide](docs/phase4-rider-operations.md).
+Migration 009 adds rider verification requests, pre-pickup release cases,
+order-linked support, delivery updates, availability history and notification
+indexes. Earnings and cash ledger records are derived from existing immutable
+order/pay and admin-recorded settlement data. The rider verification process is
+offline review only, not online KYC. Release approval is blocked after pickup;
+the existing customer delivery code remains required. The customer and partner
+Phase 4 implementation is preserved.
+
+## Phase 4 — Admin operational workflows
+
+This increment continues the Phase 4 Rider baseline. Connected operational
+dashboard, dispatch, order exception cases, guarded delivery-code reissue,
+verified non-delivery cancellation, payment/refund review, delivered-order
+settlements, verification/privacy queues, reports, audit and job monitoring.
+Apply additive migration 010 automatically at backend startup; preserve your
+existing PostgreSQL configuration and handover key. See
+[Phase 4 Admin implementation and Windows upgrade guide](docs/phase4-admin-operations.md).

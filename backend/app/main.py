@@ -24,6 +24,10 @@ from app.connected.views import router as views
 from app.connected.photos import router as photos
 from app.connected.realtime import Hub, router as realtime
 from app.connected.phase3 import router as phase3
+from app.connected.customer_ops import router as customer_ops
+from app.connected.partner_ops import router as partner_ops
+from app.connected.rider_ops import router as rider_ops
+from app.connected.admin_ops import router as admin_ops
 from app.connected import cache
 from app.connected.scale_config import postgis_enabled
 
@@ -75,6 +79,10 @@ def create_app():
     app.include_router(pagination,prefix="/api/v1")
     app.include_router(views,prefix="/api/v1")
     app.include_router(phase3,prefix="/api/v1")
+    app.include_router(customer_ops,prefix="/api/v1")
+    app.include_router(partner_ops,prefix="/api/v1")
+    app.include_router(rider_ops,prefix="/api/v1")
+    app.include_router(admin_ops,prefix="/api/v1")
     app.include_router(realtime,prefix="/api/v1")
     app.include_router(router,prefix="/api/v1")
     for extension in (auth_extensions,payments,tracking,notifications,workflows):

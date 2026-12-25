@@ -31,3 +31,27 @@ backend/data/
 *.sqlite3-wal
 *.sqlite3-shm
 *.handover.key
+
+# Native-generated build output and machine-specific configuration
+mobile-output/
+**/android/.gradle/
+**/android/local.properties
+**/android/app/build/
+**/android/app/src/main/assets/public/
+**/android/app/src/main/assets/capacitor.config.json
+**/android/app/src/main/assets/capacitor.plugins.json
+**/android/capacitor-cordova-android-plugins/
+**/ios/App/App/public/
+**/ios/App/App/capacitor.config.json
+**/ios/App/App/capacitor.plugins.json
+**/ios/App/Pods/
+**/ios/App/build/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+**/android/build/
+**/android/.kotlin/
+**/ios/**/xcuserdata/
+**/ios/**/.build/
+**/ios/capacitor-cordova-ios-plugins/

@@ -1,3 +1,5 @@
+import {CONNECTED} from '../services/connected';
+import {OperationsDashboard} from './AdminOperations';
 import { Link } from 'react-router-dom';
 import { Badge } from '@swad/ui';
 import { DAY, LIVE_ORDER_STATUSES, inr, sum } from '@swad/shared';
@@ -6,7 +8,8 @@ import { pendingCounts } from '../store/selectors';
 import { AdminIcon, type IconName } from '../components/AdminIcon';
 import { Metric, PageHeader } from '../components/AdminUI';
 
-export default function Dashboard() {
+export default function Dashboard() {return CONNECTED?<OperationsDashboard/>:<DemoDashboard/>;}
+function DemoDashboard() {
   const s = useAdmin();
   const delivered = s.orders.filter((o) => o.st === 'delivered');
   const today = s.orders.filter((o) => Date.now() - o.at < DAY);

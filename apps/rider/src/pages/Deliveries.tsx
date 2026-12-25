@@ -32,15 +32,15 @@ export default function Deliveries() {
         <div role="group" aria-label="Delivery history status"><ChipTabs value={status} onChange={setStatus} options={[
           {value:'all',label:'All',count:total},
           {value:'done',label:'Delivered',count:CONNECTED?(remote.counts.done??0):all.filter(o=>o.st==='done').length},
-          {value:'rejected',label:'Rejected',count:CONNECTED?(remote.counts.rejected??0):all.filter(o=>o.st==='rejected').length},
+          {value:'rejected',label:'Declined / released',count:CONNECTED?(remote.counts.rejected??0):all.filter(o=>o.st==='rejected').length},
         ]}/></div>
         <RiderSearch label="Search deliveries" value={query} onChange={setQuery} placeholder="Order ID, restaurant or area"/>
       </div>
       <p className="rider-list-summary" role="status">{history.length} of {total} deliveries</p>
       {history.length?<div className="delivery-history">
         {history.map(o=><article className="history-item" key={o.id}>
-          <div className="history-main"><span className="record-icon"><RiderIcon name={o.st==='done'?'check':'deliveries'}/></span><div><strong>#{o.id} · {o.rest}</strong><p className="m">{shortDateTime(o.at)}</p><p className="m">{(o.pk+o.dr).toFixed(1)} km · {o.ra} to {o.ca}</p></div></div>
-          <div className="history-outcome"><Badge tone={o.st==='done'?'ok':'bad'}>{STATUS_LABEL[o.st]}</Badge><b>{o.st==='done'?inr(o.pay.t):'—'}</b></div>
+          <div className="history-main"><span className="record-icon"><RiderIcon name={o.st==='done'?'check':'deliveries'}/></span><div><strong>#{o.id} · {o.rest}</strong><p className="m">{shortDateTime(o.at)}</p><p className="m">{(o.pk+o.dr).toFixed(1)} km · {o.ra} to {o.ca}</p>{CONNECTED&&(o.st==='done'||o.assignmentReleased)&&<Link to={'/help?order='+o.id}>Report an issue</Link>}</div></div>
+          <div className="history-outcome"><Badge tone={o.st==='done'?'ok':'bad'}>{o.assignmentReleased?'Released':STATUS_LABEL[o.st]}</Badge><b>{o.st==='done'?inr(o.pay.t):'—'}</b></div>
         </article>)}
       </div>:<Empty>{remote.controls.loading?'Loading deliveries…':total?'No matching deliveries.':'No deliveries yet.'}</Empty>}
       <ServerPageControls page={remote.controls} count={history.length} noun="deliveries"/>

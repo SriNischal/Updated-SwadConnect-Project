@@ -1,3 +1,4 @@
+import { currentDevicePosition } from '@swad/shared';
 import type { Coordinates, DeliveryLocation } from '../types';
 import { knownLocation } from '../data/locations';
 import { loadGoogleMaps } from '@swad/ui';
@@ -67,11 +68,7 @@ export async function reverseLocation(point:Coordinates):Promise<ResolvedLocatio
   return {location:parseComponents(first.address_components,point,'gps'),formattedAddress:first.formatted_address};
 }
 
-export function getDeviceLocation():Promise<Coordinates> {
-  return new Promise((resolve,reject)=>{
-    if(!navigator.geolocation) return reject(new Error('Location access is unavailable in this browser.'));
-    navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),e=>{
-      reject(new Error(e.code===1?'Location permission was denied. Search or enter an address instead.':e.code===3?'Location lookup timed out. Try again or enter an address.':'Could not get your GPS location. Enter an address instead.'));
-    },{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
-  });
+export async function getDeviceLocation():Promise<Coordinates> {
+  try { const p=await currentDevicePosition({enableHighAccuracy:true,timeout:15000,maximumAge:30000});return {lat:p.coords.latitude,lng:p.coords.longitude}; }
+  catch(error){const code=(error as {code?:number}).code;throw new Error(code===1?'Location permission was denied. Search or enter an address instead.':code===3?'Location lookup timed out. Try again or enter an address.':'Could not get your GPS location. Enter an address instead.');}
 }

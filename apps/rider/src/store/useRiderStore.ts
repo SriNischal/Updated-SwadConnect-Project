@@ -32,7 +32,7 @@ interface Actions {
 
 export type RiderState = RiderData & Actions;
 
-export const isVerified = (s: RiderData) => Object.values(s.docs).every((v) => v === 2);
+export const isVerified = (s: RiderData) => CONNECTED ? s.kycStatus==="verified" : Object.values(s.docs).every((v) => v === 2);
 export const activeDelivery = (s: RiderData) => s.orders.find((o) => ACTIVE.includes(o.st));
 
 export function riderStats(s: RiderData) {

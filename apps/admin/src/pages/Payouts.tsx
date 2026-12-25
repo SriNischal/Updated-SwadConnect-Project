@@ -1,3 +1,4 @@
+import {SettlementPanel} from './AdminOperations';
 import { Link } from 'react-router-dom';
 import { CONNECTED } from '../services/connected';
 import { Badge, Empty, useToast } from '@swad/ui';
@@ -17,7 +18,8 @@ interface PayoutRow {
   count: number;
 }
 
-export default function Payouts() {
+export default function Payouts() {return CONNECTED?<><PageHeader title="Payouts" description="Review delivered-order settlements and record verified external transfers."/><SettlementPanel/></>:<DemoPayouts/>;}
+function DemoPayouts() {
   const s = useAdmin();
   const toast = useToast();
   const delivered = s.orders.filter((o) => o.st === 'delivered');

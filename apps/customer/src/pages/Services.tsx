@@ -5,6 +5,7 @@ import { useCustomer } from '../store/useCustomerStore';
 import { CONNECTED, connected } from '../services/connected';
 import { Icon } from '../components/Icon';
 import { ScheduledBookings,SharedGroupCart,RewardPoints } from './Phase3Services';
+import {CustomerReceipts,CustomerSecurity} from './CustomerOperations';
 
 export default function Services(){
   const s=useCustomer();
@@ -26,6 +27,13 @@ export default function Services(){
   ];
   if(CONNECTED){
     const replace=(id:string,details:Partial<FeatureModule>)=>Object.assign(modules.find(m=>m.id===id)!,{fields:undefined,dependency:undefined,metrics:undefined},details);
+    replace('payments',{description:'Review verified online payments. Choose payment methods during checkout.',notice:'Use the secure provider checkout. SwadConnect does not store your card or UPI PIN.',extra:<PaymentLedger client={connected}/>});
+    replace('wallet',{title:'Swad Money (unavailable)',description:'Wallet top-ups and stored-value balances are not enabled.',notice:'No wallet transactions are performed. Use the payment history for existing online payments.',links:[{to:'/account/services/payments',label:'Payment history'}]});
+    replace('receipts',{description:'View and download the recorded order summary.',notice:undefined,records:undefined,extra:<CustomerReceipts/>});
+    replace('refunds',{description:'Check current payment and refund status for your orders.',notice:undefined,extra:<><CustomerReceipts refunds/><PaymentLedger client={connected}/></>});
+    replace('security',{description:'Manage your password, verified mobile, active sessions and privacy requests.',notice:undefined,extra:<CustomerSecurity/>});
+    replace('support-chat',{title:'Customer support',description:'Submit an issue and track support replies.',notice:undefined,links:[{to:'/help',label:'Open support tickets'}]});
+    replace('tracking',{description:'View current order stages and rider location when available.',checklist:undefined,links:[{to:'/orders',label:'Track an order'}]});
     replace('schedule',{description:'Track and cancel future delivery bookings.',extra:<ScheduledBookings/>});
     replace('group',{description:'Create or join a private shared cart.',extra:<SharedGroupCart/>});
     replace('rewards',{title:'Reward points & referrals',description:'Earn and track non-cash delivery points and referrals.',extra:<RewardPoints/>,links:[]});

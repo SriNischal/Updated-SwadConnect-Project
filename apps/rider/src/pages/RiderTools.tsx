@@ -1,3 +1,4 @@
+import {CurrentDeliveryTools,RiderEarnings,RiderCashLedger,RiderShifts,RiderVerification,RiderSafety,RiderNotifications} from './RiderOperations';
 import { CashReconciliation, FeatureCenter, choice, textField, numberField, checkField, noteField, type FeatureModule } from '@swad/ui';
 import { inr } from '@swad/shared';
 import { useRider, activeDelivery } from '../store/useRiderStore';
@@ -19,6 +20,19 @@ export default function RiderTools(){
     {id:'safety',category:'Profile & safety',title:'Safety & emergency',icon:'alert',description:'Review the emergency assistance workflow.',dependency:'Emergency contact management and a staffed emergency escalation service are required',notice:'This is not a live SOS service. In an emergency, contact local emergency services directly. Do not rely on this screen to dispatch assistance.',fields:[choice('issue','Sample safety issue',['Unsafe road condition','Vehicle problem','Accident or injury','Threat or harassment']),checkField('share','Allow sharing location during a future emergency request')],checklist:['Move to a safe place if possible.','Use your phone’s emergency calling functionality if urgent assistance is needed.','Report non-urgent delivery issues through the existing support screen.'],links:[{to:'/help',label:'Non-urgent rider support'}]},
     {id:'alerts',category:'Profile & safety',title:'Notification preferences',icon:'bell',description:'Preview notification and job alert settings.',dependency:'Push notifications, device registration and alert preference APIs are required',fields:[checkField('requests','New delivery requests',true),checkField('payout','Payout updates',true),checkField('incentive','Incentive alerts'),checkField('shift','Shift reminders',true)]}
   ];
-  if(CONNECTED)Object.assign(modules.find(m=>m.id==='cash')!,{description:'Submit collection receipts and track an administrator’s review.',dependency:undefined,fields:undefined,metrics:undefined,extra:<CashReconciliation client={connected} balance={s.cash}/>});
+  if(CONNECTED){
+    const replace=(id:string,patch:Partial<FeatureModule>)=>Object.assign(modules.find(m=>m.id===id)!,{dependency:undefined,fields:undefined,records:undefined,metrics:undefined,checklist:undefined,notice:undefined,...patch});
+    replace('navigation',{description:'View assigned pickup and drop-off directions.',extra:<CurrentDeliveryTools/>});
+    replace('proof',{description:'Review pickup verification and delivery confirmation. Customer code is still required.',extra:<CurrentDeliveryTools/>});
+    replace('communication',{description:'Send standard customer updates or open an order-linked support ticket.',extra:<CurrentDeliveryTools/>});
+    replace('cash',{description:'Submit collection receipts and review the cash ledger.',extra:<><CashReconciliation client={connected} balance={s.cash}/><RiderCashLedger/></>});
+    replace('payout',{description:'Request secure banking onboarding and review recorded settlement history.',notice:'Bank KYC and real transfers are not connected. Never enter bank account numbers or credentials.',links:[{to:'/help?topic=Banking%20onboarding',label:'Request banking onboarding'},{to:'/earnings',label:'Earnings history'}]});
+    replace('performance',{description:'Review actual delivery pay and export a page of history.',extra:<RiderEarnings/>});
+    replace('documents',{description:'Request and track an offline eligibility review without uploading sensitive documents.',extra:<RiderVerification/>});
+    replace('safety',{description:'Direct emergency dialling and non-urgent support intake.',extra:<RiderSafety/>});
+    modules.push({id:'notifications',category:'Profile & safety',title:'Notification inbox',icon:'bell',description:'View server-recorded delivery and support updates.',extra:<RiderNotifications/>});
+    modules.push({id:'shifts',category:'Money & performance',title:'Availability history',icon:'clock',description:'Track online sessions and recent shift history.',extra:<RiderShifts/>});
+    Object.assign(modules.find(m=>m.id==='alerts')!,{description:'Save delivery request alert preferences.',dependency:undefined,notice:'Delivery request preference applies to optional assignment-related notifications. New queue offers, payout, incentive and shift alerts are not automated.'});
+  }
   return <FeatureCenter client={connected} title="Rider tools" description="Delivery assistance, earnings and safety options." base="/tools" modules={modules} renderIcon={icon=><RiderIcon name={icon as RiderIconName}/>} homeLinks={[{to:'/deliveries',label:'Deliveries'},{to:'/profile',label:'Profile'}]}/>;
 }

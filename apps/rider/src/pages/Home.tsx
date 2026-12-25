@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import { CONNECTED, connected } from '../services/connected';
 import { Link } from 'react-router-dom';
 import { Badge, Empty, useToast } from '@swad/ui';
@@ -11,6 +12,8 @@ import { RiderHeading, RiderMetric, RiderSection } from '../components/RiderUI';
 export default function Home() {
   const s=useRider();
   const toast=useToast();
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  async function availability(){if(busy)return;setBusy(true);setError('');try{if(CONNECTED){await connected.command('toggleOnline');toast(s.online?'You are offline':'You are online');}else toast(s.toggleOnline());}catch(e){setError(e instanceof Error?e.message:'Availability update failed');}finally{setBusy(false);}}
   const t=riderStats(s);
   const nextBonus=BONUS_SLABS.find(([n])=>n>t.n);
   const hasJobs=!!t.active||(s.online&&t.requests.length>0);
@@ -33,7 +36,7 @@ export default function Home() {
 
   return <>
     <RiderHeading title={`Hi, ${s.p.name.trim().split(/\s+/)[0]||'Rider'}`} description={`${s.p.vehicle} · ${s.p.city}`}/>
-    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/navigation">Navigation tools</Link><Link className="btn alt sm" to="/tools/safety">Safety</Link></div>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/navigation">Navigation tools</Link><Link className="btn alt sm" to="/tools/safety">Safety</Link>{CONNECTED&&<Link className="btn alt sm" to="/tools/notifications">Notifications</Link>}</div>
     <section className={`card rider-shift-panel${s.online?' shift-online':''}`} aria-label="Availability and shift">
       <div className="shift-intro"><span className="shift-icon"><RiderIcon name="power"/></span><div><div className="shift-status"><h2>{s.online?'You are online':'You are offline'}</h2><Badge tone={s.online?'ok':'warn'}>{s.online?'Available':'Offline'}</Badge></div>
         <p className="m">{s.online?(t.active?'Complete your current delivery before going offline.':'Ready to receive delivery requests.'):(verified?'Go online when you are ready to deliver.':'Verify your documents to start delivering.')}</p>
@@ -43,16 +46,17 @@ export default function Home() {
           <button className={`chip${s.shift==='full'?' on':''}`} aria-pressed={s.shift==='full'} onClick={()=>s.setShift('full')}>Full-time</button>
           <button className={`chip${s.shift==='part'?' on':''}`} aria-pressed={s.shift==='part'} onClick={()=>s.setShift('part')}>Part-time</button>
         </div>
-        <button className={`btn rider-availability ${s.online?'bad':'go'}`} onClick={()=>toast(s.toggleOnline())}><RiderIcon name="power"/>{s.online?'Go offline':'Go online'}</button>
+        <button className={`btn rider-availability ${s.online?'bad':'go'}`} disabled={busy||(CONNECTED&&((!verified&&!s.online)||(!!t.active&&s.online)))} onClick={()=>void availability()}><RiderIcon name="power"/>{s.online?'Go offline':'Go online'}</button>
       </div>
+      {error&&<p role="alert" className="rider-field-error">{error}</p>}{CONNECTED&&!verified&&<Link className="btn alt sm" to="/tools/documents">Request verification</Link>}
     </section>
     {hasJobs&&work}
     <section className="rider-overview" aria-label="Today's overview">
-      <RiderSection title="Today's overview" actions={<Link className="link" to="/earnings">Earnings <RiderIcon name="chevron"/></Link>}/>
+      <RiderSection title={CONNECTED?"Recent overview":"Today's overview"} actions={<Link className="link" to="/earnings">Earnings <RiderIcon name="chevron"/></Link>}/>
       <div className="rider-metrics">
-        <RiderMetric label="Today's earnings" value={inr(t.today)} hint={`${inr(t.week)} this week`} icon="money" tone="positive"/>
-        <RiderMetric label="Deliveries today" value={t.n} hint={nextBonus?`Next bonus at ${nextBonus[0]}`:'All targets reached'} icon="deliveries"/>
-        <RiderMetric label="Hours online" value={t.hrs} hint="Today" icon="clock"/>
+        <RiderMetric label={CONNECTED?"Earnings · last 24h":"Today's earnings"} value={inr(t.today)} hint={`${inr(t.week)} ${CONNECTED?"last 7 days":"this week"}`} icon="money" tone="positive"/>
+        <RiderMetric label={CONNECTED?"Deliveries · last 24h":"Deliveries today"} value={t.n} hint={CONNECTED?'Completed deliveries':nextBonus?`Next bonus at ${nextBonus[0]}`:'All targets reached'} icon="deliveries"/>
+        <RiderMetric label={CONNECTED?"Availability":"Hours online"} value={CONNECTED?(s.online?"Online":"Offline"):t.hrs} hint={CONNECTED?<Link to="/tools/shifts">View tracked shifts</Link>:"Today"} icon="clock"/>
         <RiderMetric label="Cash in hand" value={inr(s.cash)} hint={s.cash?(CONNECTED?'Arrange cash collection with admin':'Deposit it on Earnings'):'Nothing to deposit'} icon="wallet" tone={s.cash?'warning':'neutral'}/>
       </div>
     </section>

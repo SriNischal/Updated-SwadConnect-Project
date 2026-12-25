@@ -388,6 +388,8 @@ def place(db,user,data,captured_intent=None):
     # PostgreSQL identity sequence generates unique IDs without a table-wide MAX query.
     oid=insert(db,"""INSERT INTO orders(customer_id,restaurant_id,status,created_at,accepted_at,prep_minutes,payload,code_digest,code_secret,idempotency)
                VALUES(?,?,?,?,?,?,?,?,?,?)""",(user["id"],r["id"],st,now(),now() if st=="accepted" else 0,p["eta"] if st=="accepted" else 0,dump(payload),hashlib.sha256((nonce+code).encode()).hexdigest(),nonce,idem))
+    from .partner_ops import snapshot_order_policy
+    snapshot_order_policy(db,r["id"],oid,now(),st=="placed")
     for line in lines:
         row=one(db,"SELECT id FROM dishes WHERE public_id=?",(line["dishId"],))
         stock=one(db,"SELECT * FROM dish_inventory WHERE dish_id=?",(row["id"],))
@@ -446,7 +448,7 @@ def payout_rows(db):
 
 def partner_order(o, db=None,paid=None):
     p=load(o["payload"])
-    return dict(id=o["id"],cust=p["customerName"],items=", ".join(f'{l["qty"]} × {l["name"]}'+(" ("+", ".join(l["options"])+")" if l["options"] else "") for l in p["lines"]),
+    return dict(id=o["id"],acceptDeadline=o["accept_deadline"],pickupRequired=o["pickup_required"],pickupConfirmed=bool(o["pickup_confirmed_at"] and o["pickup_confirmed_rider"]==o["rider_id"]),cust=p["customerName"],items=", ".join(f'{l["qty"]} × {l["name"]}'+(" ("+", ".join(l["options"])+")" if l["options"] else "") for l in p["lines"]),
         sub=p["bill"]["items"],st=o["status"],at=o["created_at"],acc=o["accepted_at"],eta=o["prep_minutes"],prep=max(1,round((o["ready_at"]-o["accepted_at"])/60000)) if o["ready_at"] and o["accepted_at"] else None,note=p["note"],why=o["reason"],settlement=settlement_for(o) if o["status"]=="delivered" else None,paid=bool(db and one(db,"SELECT 1 FROM settlements WHERE key=?",(f'r:{o["id"]}',))) if paid is None else paid)
 
 
@@ -460,13 +462,13 @@ def partner_orders_batch(db,orders):
 def rider_order(o,uid,assigned=False,rejected=False):
     p=load(o["payload"]);a=p["address"]
     st="rejected" if rejected else "done" if o["status"]=="delivered" else "req" if o["rider_stage"] in ("","req") else o["rider_stage"]
-    return dict(id=o["id"],st=st,rest=p["restaurantName"],ra=f'{p["restaurantStreet"]}, {p["restaurantArea"]}, {p["restaurantCity"]}',cust=p["customerName"] if assigned else "Customer",ca=f'{a["line"]}, {a["area"]}, {a["city"]}' if assigned else f'{a["area"]}, {a["city"]}',pk=0,dr=p["km"] or 0,
+    return dict(id=o["id"],codeRetryAt=o["code_retry_at"] if assigned and o["status"]=="picked" and o["code_retry_at"]>now() else None,kitchenReady=o["status"]=="ready",pickupRequired=o["pickup_required"],pickupConfirmed=bool(o["pickup_confirmed_at"] and o["pickup_confirmed_rider"]==o["rider_id"]),st=st,rest=p["restaurantName"],ra=f'{p["restaurantStreet"]}, {p["restaurantArea"]}, {p["restaurantCity"]}',cust=p["customerName"] if assigned else "Customer",ca=f'{a["line"]}, {a["area"]}, {a["city"]}' if assigned else f'{a["area"]}, {a["city"]}',pk=0,dr=p["km"] or 0,
         pay=p["riderPay"],cod=p["payment"]=="cod",amt=p["bill"]["total"] if p["payment"]=="cod" else 0,at=o["delivered_at"] or o["created_at"])
 
 
 def admin_order(db,o,events=None):
     p=load(o["payload"])
-    return dict(id=o["id"],cust=p["customerName"],rest=o["restaurant_id"],rider=o["rider_id"],st=o["status"],sub=p["bill"]["items"],fee=0 if p["bill"]["deliveryWaived"] else p["bill"]["delivery"],total=p["bill"]["total"],pay=p["payment"],at=o["created_at"],
+    return dict(id=o["id"],pickupConfirmed=bool(o["pickup_confirmed_at"] and o["rider_id"] and o["pickup_confirmed_rider"]==o["rider_id"]),riderStage=o["rider_stage"],cust=p["customerName"],rest=o["restaurant_id"],rider=o["rider_id"],st=o["status"],sub=p["bill"]["items"],fee=0 if p["bill"]["deliveryWaived"] else p["bill"]["delivery"],total=p["bill"]["total"],pay=p["payment"],at=o["created_at"],
        ev=events if events is not None else [[x["status"],x["at"]] for x in rows(db,"SELECT status,at FROM order_events WHERE order_id=? ORDER BY id DESC",(o["id"],))])
 
 
@@ -523,7 +525,7 @@ def snapshot(db,u,role,selected=None):
                  AND swad_city(o.payload::jsonb->>'restaurantCity')=swad_city(?)
                  AND NOT EXISTS (SELECT 1 FROM delivery_rejections d WHERE d.order_id=o.id AND d.rider_id=?) ORDER BY o.id LIMIT 50""",(p["city"],uid)):
                 if same(p["city"],load(o["payload"])["restaurantCity"]):deliveries.append(rider_order(o,uid))
-        return dict(online=bool(r["online"]),since=r["since"],mins=r["mins"],shift=r["shift"],p=p,docs=load(r["docs"]),orders=deliveries,cash=rupees(r["cash"]),rej=r["rejected"],tickets=tickets_for(db,uid),signedOut=False)
+        return dict(kycStatus=r["kyc"],online=bool(r["online"]),since=r["since"],mins=r["mins"],shift=r["shift"],p=p,docs=load(r["docs"]),orders=deliveries,cash=rupees(r["cash"]),rej=r["rejected"],tickets=tickets_for(db,uid),signedOut=False)
     rests=[]
     for r in rows(db,"""SELECT r.*,a.v FROM restaurants r LEFT JOIN
         (SELECT o.restaurant_id,avg(a.food) v FROM ratings a JOIN orders o ON o.id=a.order_id GROUP BY o.restaurant_id) a
@@ -541,7 +543,7 @@ def snapshot(db,u,role,selected=None):
         LEFT JOIN (SELECT customer_id,count(*) n,sum((payload::jsonb#>>'{bill,total}')::numeric) FILTER (WHERE status='delivered') spend
         FROM orders GROUP BY customer_id) t ON t.customer_id=u.id WHERE u.role='customer' ORDER BY u.id"""):
         customers.append(dict(id=c["id"],n=c["name"],orders=c["n"],spend=float(round(c["spend"],2)),blocked=bool(c["blocked"])))
-    ts=[dict(id=t["id"],who={"partner":"Restaurant","rider":"Rider","customer":"Customer"}.get(t["role"],"Customer"),name=t["name"],msg=t["subject"]+": "+t["message"],st=t["status"],at=t["at"],reply=t["reply"]) for t in rows(db,"SELECT t.*,u.name,u.role FROM tickets t JOIN users u ON u.id=t.user_id ORDER BY t.id DESC")]
+    ts=[dict(id=t["id"],who={"partner":"Restaurant","rider":"Rider","customer":"Customer"}.get(t["role"],"Customer"),name=t["name"],msg=t["subject"]+": "+t["message"],orderId=t["order_id"],restaurantId=t["restaurant_id"],st=t["status"],at=t["at"],reply=t["reply"]) for t in rows(db,"SELECT t.*,u.name,u.role FROM tickets t JOIN users u ON u.id=t.user_id ORDER BY t.id DESC")]
     platform=settings(db)
     for r in rows(db,"SELECT profile FROM restaurants"):
         area=load(r["profile"]).get("area")

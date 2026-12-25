@@ -1,3 +1,5 @@
+import {CONNECTED} from '../services/connected';
+import {RiderIncentiveSummary} from './RiderOperations';
 import { Badge } from '@swad/ui';
 import { BONUS_SLABS, DEFAULT_RATE_CARD, inr } from '@swad/shared';
 import { riderStats, useRider } from '../store/useRiderStore';
@@ -10,6 +12,7 @@ export default function Incentives() {
   const max=BONUS_SLABS[BONUS_SLABS.length-1][0];
   const atRisk=s.rej>1;
   const next=BONUS_SLABS.find(([n])=>n>t.n);
+  if(CONNECTED)return <><RiderHeading title="Incentives" description="Review actual peak pay and customer tips."/><RiderIncentiveSummary/></>;
   return <>
     <RiderHeading title="Incentives" description="Track delivery milestones and bonus eligibility."/>
     <div className="rider-incentives-grid">

@@ -9,6 +9,7 @@ import { STAGES, trackStage } from '../store/selectors';
 import { Icon } from '../components/Icon';
 import { Stars, VegMark, useTick } from '../components/Bits';
 import { PageHeading, SectionHeading, CustomerEmpty } from '../components/CustomerUI';
+import {OrderDocument,OrderCancellation} from './CustomerOperations';
 
 const PAY_LABEL: Record<string, string> = { 'upi-gpay': 'Google Pay UPI', 'upi-phonepe': 'PhonePe UPI', 'upi-paytm': 'Paytm UPI', 'upi-id': 'UPI', card: 'Card', wallet: 'Swad Money', cod: 'Pay on delivery', online: 'Online payment' };
 
@@ -59,6 +60,7 @@ export default function Track() {
   const [rider, setRider] = useState(0);
   const [text, setText] = useState('');
   const [cancelOpen,setCancelOpen]=useState(false);
+  const [receiptOpen,setReceiptOpen]=useState(false);
 
   if (!o)
     return (
@@ -110,7 +112,7 @@ export default function Track() {
                   <div>
                     <b>{label}</b>
                     <div className="m">
-                      {k === 'placed' && `Paid by ${PAY_LABEL[o.payment] ?? o.payment}`}
+                      {k === 'placed' && `Payment method: ${PAY_LABEL[o.payment] ?? o.payment}`}
                       {k === 'preparing' && 'The kitchen has accepted your order'}
                       {k === 'assigned' && `${o.rider.name} is heading to the kitchen`}
                       {k === 'picked' && 'Food is sealed and on the bike'}
@@ -122,7 +124,7 @@ export default function Track() {
               ))}
             </ul>
             <p className="m" style={{ marginBottom: 0 }}>
-              {CONNECTED?'Updates are reported by the restaurant and rider apps. Live GPS is not configured.':'Demo: stages move on a 90-second clock. Real status will come from the partner and rider apps.'}
+              {CONNECTED?'Updates are reported by the restaurant and rider apps. Location and route data appear when available.':'Demo: stages move on a 90-second clock. Real status will come from the partner and rider apps.'}
             </p>
           </section>
         </div>
@@ -200,7 +202,7 @@ export default function Track() {
               </div>
             ))}
             <div className="billrow total">
-              <span>{CONNECTED?(delivered?"Order total":"Amount due"):"Paid"}</span>
+              <span>{CONNECTED?"Order total":"Paid"}</span>
               <span>{inr(o.bill.total)}</span>
             </div>
             <div className="m">{o.address}</div>
@@ -216,18 +218,20 @@ export default function Track() {
                   Cancel order
                 </button>
               )}
-              <Link className="btn alt" to="/help">
+              <Link className="btn alt" to={CONNECTED?"/help?order="+o.id:"/help"}>
                 Report an issue
               </Link>
-              <button className="btn alt" disabled={CONNECTED} onClick={() => toast('Invoice download comes from the API.')}>
-                Get invoice
+              <button className="btn alt" onClick={() => CONNECTED?setReceiptOpen(true):toast('Order summaries are available in connected mode.')}>
+                Order summary & payment
               </button>
             </div>
             {!canCancel && !o.cancelled && !delivered && <p className="m">{CONNECTED?'The kitchen has accepted your order. Contact support if you need help.':'Free cancellation ended after 60 seconds because the kitchen started cooking.'}</p>}
           </section>
         </div>
       </div>
-      {cancelOpen&&<Modal title="Cancel order?" onClose={()=>setCancelOpen(false)} closeLabel="Keep order" actions={<button className="btn bad" disabled={!canCancel} onClick={async()=>{if(!canCancel)return;if(CONNECTED){try{await connected.command('cancelOrder',[o.id]);setCancelOpen(false);}catch{}return;}s.cancelOrder(o.id);setCancelOpen(false);toast(o.payment==='cod'?'Order cancelled':'Order cancelled. Demo refund added to Swad Money.');}}>Confirm cancellation</button>}><p>{canCancel?'Your order will be cancelled.':'The free cancellation window has ended.'}</p></Modal>}
+      {receiptOpen&&CONNECTED&&<OrderDocument orderId={o.id} onClose={()=>setReceiptOpen(false)}/>}
+      {cancelOpen&&CONNECTED&&<OrderCancellation orderId={o.id} onClose={()=>setCancelOpen(false)}/>}
+      {cancelOpen&&!CONNECTED&&<Modal title="Cancel order?" onClose={()=>setCancelOpen(false)} closeLabel="Keep order" actions={<button className="btn bad" disabled={!canCancel} onClick={async()=>{if(!canCancel)return;if(CONNECTED){try{await connected.command('cancelOrder',[o.id]);setCancelOpen(false);}catch{}return;}s.cancelOrder(o.id);setCancelOpen(false);toast(o.payment==='cod'?'Order cancelled':'Order cancelled. Demo refund added to Swad Money.');}}>Confirm cancellation</button>}><p>{canCancel?'Your order will be cancelled.':'The free cancellation window has ended.'}</p></Modal>}
     </div>
   );
 }

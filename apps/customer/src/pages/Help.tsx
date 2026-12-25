@@ -5,6 +5,7 @@ import { FAQ } from '../data/content';
 import { useCustomer } from '../store/useCustomerStore';
 import { Icon } from '../components/Icon';
 import { PageHeading, SectionHeading, CustomerEmpty } from '../components/CustomerUI';
+import {CustomerSupport} from './CustomerOperations';
 
 const TOPICS = ['Missing or wrong item', 'Order delayed', 'Food quality', 'Payment or refund', 'Rider behaviour', 'Something else'];
 
@@ -19,10 +20,10 @@ export default function Help() {
 
   return (
     <div className="help-page">
-      <PageHeading title="Help & support" subtitle="Find answers or prepare a support request." back={{to:"/account",label:"Back to account"}}/>
+      <PageHeading title="Help & support" subtitle="Find answers, contact support and track your tickets." back={{to:"/account",label:"Back to account"}}/>
       <div className="split">
         <div><section className="card help-discovery"><SectionHeading title="Find an answer" icon="help"/><label className="lab" htmlFor="faq-search">Search frequently asked questions</label><div className="menu-search"><Icon name="search"/><input id="faq-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Delivery, refunds, payments…"/>{query&&<button className="search-reset" aria-label="Clear FAQ search" onClick={()=>setQuery("")}><Icon name="x"/></button>}</div></section>{filtered.length?<Faq groups={filtered}/>:<CustomerEmpty icon="search" title="No matching answers" action={<button className="btn alt" onClick={()=>setQuery("")}>Clear FAQ search</button>}/>}</div>
-        <section className="card" style={{ alignSelf: 'start' }}>
+        {CONNECTED?<CustomerSupport/>:<section className="card" style={{ alignSelf: 'start' }}>
           <SectionHeading title="Prepare a request" icon="chat" description="Describe an order or account issue."/>
           <form className="form support-form" onSubmit={async e=>{e.preventDefault();if(!msg.trim()){setStatus('error');return;}if(CONNECTED){try{await connected.command('createTicket',[orderId?Number(orderId):null,topic,msg]);setStatus('saved');setMsg('');}catch{}return;}setStatus('saved');}}>
             <div className="f">
@@ -59,7 +60,7 @@ export default function Help() {
             <button className="btn f" type="submit">{CONNECTED?'Submit support request':'Prepare support request'}</button>
           </form>
           <p className="m">For a safety emergency, call 112.</p>
-        </section>
+        </section>}
       </div>
     </div>
   );

@@ -93,3 +93,7 @@ The connected browser smoke test in scripts/connected_browser_smoke.py is for a 
 ## Integration boundaries (current release)
 
 See [Connected integration guide](../docs/connected-integrations.md) for configured Google Maps, Razorpay, Twilio Verify, Firebase, live tracking, additive schema, feature workflow endpoints, test setup and limitations. The default development configuration requires no external credentials and supports COD, password login and in-app notifications. External providers require owner-supplied configuration and live testing. Wallet, scheduling, KYC uploads, bank transfers, memberships, upstream integrations and numerous advanced workflows remain request-only or limited. Use the actual active /docs OpenAPI rather than the inactive draft routes.
+
+## Phase 4 customer operations
+
+See [customer operations guide](../docs/phase4-customer-operations.md) for migration 007, APIs, verification, upgrade instructions and launch limitations. The new API routes are under /api/v1/customer/operations and /api/v1/auth/customer-registration; existing role APIs are unchanged. Account deletion requests are durable manual-review cases, not immediate data erasure.

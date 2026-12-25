@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import type { ConnectedClient, ServerState } from '@swad/shared';
+import { isNativeMobile, type ConnectedClient, type ServerState } from '@swad/shared';
 import { ToastContext, useToast } from './Toast';
 import { Modal } from './Modal';
 import { PhoneVerification } from './PhoneVerification';
+import { CustomerPhoneRegistration } from './CustomerPhoneRegistration';
 import { NotificationPanel } from './NotificationPanel';
 
 type Props={client:ConnectedClient;apply:(s:ServerState,initial:boolean)=>void;reset:()=>void;children:ReactNode};
 type Shop={id:number;name:string;status:string};
 /** Keeps live-mode screens inaccessible until an authenticated snapshot arrives. */
 export function ConnectedGate({client,apply,reset,children}:Props){
-  if(!client.enabled)return <>{children}</>;
+  if(!client.enabled)return <>{isNativeMobile()&&<div role="status" style={{padding:'.35rem .75rem',background:'var(--panel2)',borderBottom:'1px solid var(--line)',fontSize:'.75rem',textAlign:'center',color:'var(--mute)'}}>UI preview · Sample data only</div>}{children}</>;
   return <ActiveGate client={client} apply={apply} reset={reset}>{children}</ActiveGate>;
 }
 function ActiveGate({client,apply,reset,children}:Props){
@@ -20,6 +21,7 @@ function ActiveGate({client,apply,reset,children}:Props){
   const [signed,setSigned]=useState(client.signedIn);
   const [ready,setReady]=useState(false);
   const [register,setRegister]=useState(false);
+  const [phoneRegistration,setPhoneRegistration]=useState(false);
   const [authPreview,setAuthPreview]=useState<'otp'|'reset'|null>(null);
   const [securityOpen,setSecurityOpen]=useState(false);
   const [notificationOpen,setNotificationOpen]=useState(false);
@@ -87,6 +89,8 @@ function ActiveGate({client,apply,reset,children}:Props){
         {client.role!=='admin'&&<button className="btn alt" type="button" onClick={()=>{setRegister(!register);setStatus('');}}>{register?'Already registered? Sign in':'Create an account'}</button>}
         {client.role==='admin'&&<p className="m">Admin accounts are created by the backend administrator.</p>}
       </form>}
+      {!signed&&register&&client.role==='customer'&&<button className="btn alt" style={{marginTop:'.75rem',width:'100%'}} onClick={()=>setPhoneRegistration(true)}>Register with verified mobile</button>}
+      {phoneRegistration&&client.role==='customer'&&!signed&&<Modal title="Register with verified mobile" closeLabel="Close" onClose={()=>setPhoneRegistration(false)}><CustomerPhoneRegistration client={client} onDone={()=>setPhoneRegistration(false)}/></Modal>}
       {!signed&&!register&&<div className="sc-feature-actions" style={{marginTop:'.75rem'}}><button className="btn alt sm" type="button" onClick={()=>setAuthPreview('otp')}>Sign in with OTP</button><button className="btn alt sm" type="button" onClick={()=>setAuthPreview('reset')}>Forgot password?</button></div>}
       {authPreview&&<Modal title={authPreview==='otp'?'Sign in with OTP':'Recover password'} closeLabel="Close" onClose={()=>setAuthPreview(null)}><PhoneVerification client={client} purpose={authPreview==='otp'?'login':'reset'} onDone={()=>setAuthPreview(null)}/></Modal>}
       {status&&<p role={error?'alert':'status'} style={{overflowWrap:'anywhere',color:error?'var(--bad)':'var(--mute)'}}>{status}</p>}

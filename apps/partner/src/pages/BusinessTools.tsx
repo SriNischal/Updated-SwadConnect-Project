@@ -1,3 +1,4 @@
+import {PartnerPolicy,PartnerVerification,PartnerSettlements} from './PartnerOperations';
 import {InventoryManager,KitchenSchedule} from './Phase3Partner';
 import { FeatureCenter, choice, textField, numberField, dateField, timeField, checkField, noteField, localToday, type FeatureModule } from '@swad/ui';
 import { inr } from '@swad/shared';
@@ -20,6 +21,14 @@ export default function BusinessTools(){
     {id:'alerts',category:'Team & support',title:'Alert preferences',icon:'bell',description:'Save preferences for new-order and low-stock push alerts.',notice:'New-order and low-stock preferences affect optional push alerts. Review and settlement alert delivery is not automated yet.',fields:[checkField('orders','New order alerts',true),checkField('stock','Stock alerts',true),checkField('review','New reviews'),checkField('payout','Settlement updates',true)],links:[{to:'/help',label:'Contact partner support'}]}
   ];
   if(CONNECTED){
+    const replace=(id:string,patch:Partial<FeatureModule>)=>Object.assign(modules.find(m=>m.id===id)!,{dependency:undefined,fields:undefined,records:undefined,metrics:undefined,checklist:undefined,notice:undefined,...patch});
+    replace('verification',{description:'Submit business documents and track admin review.',extra:<PartnerVerification key={connected.selectedRestaurant}/>});
+    replace('handover',{description:'Verify the assigned rider and confirm actual handover in each order.',extra:<PartnerPolicy key={connected.selectedRestaurant}/>,links:[{to:'/orders',label:'Open kitchen orders'}]});
+    replace('banking',{description:'Request secure banking onboarding through the support team.',notice:'Bank verification and real transfers are not yet integrated. Do not enter account numbers or credentials.',links:[{to:'/help?topic=Banking%20onboarding',label:'Request banking onboarding'},{to:'/payouts',label:'Settlement history'}]});
+    replace('reports',{description:'View server settlement totals and export filtered order records.',extra:<PartnerSettlements key={connected.selectedRestaurant}/>});
+    replace('staff-access',{description:'Maintain staff contacts. Individual staff sign-in and role enforcement are not implemented.',notice:'This directory does not grant system access.',links:[{to:'/staff',label:'Manage contacts'}]});
+    modules.push({id:'operations',category:'Onboarding & operations',title:'Kitchen operations policy',icon:'orders',description:'Manage acceptance deadlines and verified pickup.',extra:<PartnerPolicy key={connected.selectedRestaurant}/>,links:[{to:'/orders',label:'Order queue'}]});
+
     Object.assign(modules.find(m=>m.id==='inventory')!,{description:'Manage inventory counts and low-stock thresholds with conflict protection.',dependency:undefined,fields:undefined,records:undefined,metrics:undefined,extra:<InventoryManager/>});
     modules.push({id:'scheduled-orders',category:'Orders & menu',title:'Scheduled bookings',icon:'orders',description:'Track future customer bookings before release to the kitchen.',extra:<KitchenSchedule/>,links:[{to:'/orders',label:'Current orders'}]});
   }

@@ -1,3 +1,4 @@
+import {RestaurantDocumentReview} from '../components/RestaurantDocumentReview';
 import type { Restaurant } from '../types';
 import {useServerPage,ServerPageControls} from '@swad/ui';
 import { CONNECTED,connected } from '../services/connected';
@@ -13,6 +14,7 @@ export default function Restaurants() {
   const toast = useToast();
   const [tab, setTab] = useState<RestaurantStatus>('pending');
   const [query,setQuery]=useState('');
+  const [review,setReview]=useState<number|null>(null);
   const remote=useServerPage<Restaurant>(connected,"/admin/restaurants/page",{status:tab,q:query.trim()||undefined});
   const list=CONNECTED?remote.items:s.rests.filter(r=>r.status===tab&&(r.n+' '+r.area).toLowerCase().includes(query.trim().toLowerCase()));
   const count = (v: RestaurantStatus) => CONNECTED?(remote.counts[v]??0):s.rests.filter((r) => r.status === v).length;
@@ -42,7 +44,7 @@ export default function Restaurants() {
                   <Identity name={r.n} icon="restaurants"/>
                 </td>
                 <td>{r.area}</td>
-                <td>{r.fssai ? <Badge tone="ok">Checked</Badge> : <Badge>Review required</Badge>}{CONNECTED&&r.licenseNumber&&<div className="m">{r.licenseNumber}</div>}{CONNECTED&&!r.fssai&&r.licenseNumber&&<button className="btn alt sm" onClick={()=>{if(window.confirm('Confirm you reviewed the restaurant licence offline.'))connected.send('verifyRestaurantDocuments',r.id);}}>Mark reviewed</button>}</td>
+                <td>{r.fssai ? <Badge tone="ok">Checked</Badge> : <Badge>Review required</Badge>}{CONNECTED&&r.licenseNumber&&<div className="m">{r.licenseNumber}</div>}{CONNECTED&&!r.fssai&&r.licenseNumber&&<button className="btn alt sm" onClick={()=>{if(window.confirm('Confirm you reviewed the restaurant licence offline.'))void connected.command('verifyRestaurantDocuments',[r.id]).then(()=>{remote.controls.retry();toast('Review recorded');}).catch(e=>toast(e instanceof Error?e.message:'Review failed'));}}>Mark reviewed</button>}{CONNECTED&&<button className="btn alt sm" onClick={()=>setReview(r.id)}>Review documents</button>}</td>
                 <td>{r.rating}</td>
                 <td>
                   <input
@@ -69,8 +71,7 @@ export default function Restaurants() {
                           disabled={!r.fssai}
                           title={r.fssai ? undefined : 'FSSAI details missing'}
                           onClick={() => {
-                            s.approveRestaurant(r.id);
-                            toast(`${r.n} approved`);
+                            if(CONNECTED)void connected.command('approveRestaurant',[r.id]).then(()=>{remote.controls.retry();toast(`${r.n} approved`);}).catch(e=>toast(e instanceof Error?e.message:'Approval failed'));else{s.approveRestaurant(r.id);toast(`${r.n} approved`);}
                           }}
                         >
                           Approve
@@ -100,6 +101,7 @@ export default function Restaurants() {
         )}
         <ServerPageControls page={remote.controls} count={list.length} noun="restaurants"/>
       </section>
+      {review!==null&&<RestaurantDocumentReview key={review} id={review} onClose={()=>setReview(null)} onReviewed={()=>remote.controls.retry()}/>}
     </>
   );
 }

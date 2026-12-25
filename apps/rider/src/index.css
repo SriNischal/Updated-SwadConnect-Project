@@ -352,3 +352,16 @@ body:has(.modal) .toast { visibility:hidden; }
 @media (prefers-reduced-motion:no-preference) {
   .rider-side-navigation a,.rider-account-button,.rider-collapse,.rider-zone,.rider-menu-links button { transition:background-color .15s,border-color .15s,color .15s; }
 }
+
+/* Rider Phase 4: compact, accessible operational panels shared across tools. */
+.rider-op{min-width:0;display:grid;gap:.9rem;overflow-wrap:anywhere}
+.rider-op form,.rider-op .sc-feature-panel{display:grid;gap:.75rem;min-width:0}
+.rider-op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.65rem}
+.rider-op-grid>div{display:grid;align-content:start;gap:.25rem;min-width:0;padding:.7rem;border:1px solid var(--border,#9ea8a4);border-radius:12px}
+.rider-op-grid strong{font-size:clamp(1rem,2vw,1.3rem)}
+.rider-op-record{border:1px solid var(--border,#9ea8a4);border-radius:12px;padding:.8rem;display:grid;gap:.4rem;min-width:0}
+.rider-op-check{display:flex;gap:.65rem;align-items:center;line-height:1.5;min-height:44px}
+.rider-op-check input{flex:0 0 20px;width:20px;height:20px}
+.rider-op .btn,.rider-op button{min-height:44px;white-space:normal}
+.rider-op .sc-feature-actions{flex-wrap:wrap}
+@media(max-width:480px){.rider-op-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rider-op .sc-feature-form{grid-template-columns:minmax(0,1fr)}.rider-op .btn{width:100%}}

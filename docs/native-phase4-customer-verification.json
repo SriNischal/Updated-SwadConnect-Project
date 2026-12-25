@@ -1,0 +1,32 @@
+[
+  {
+    "apk": "SwadConnect-customer-usb-debug.apk",
+    "package": "com.swadconnect.customer",
+    "mode": "usb",
+    "apiBase": "http://127.0.0.1:8000/api/v1",
+    "minSdk": 23,
+    "targetSdk": 35,
+    "debuggable": true,
+    "size": 7310861,
+    "sha256": "ffaf8186038b872d3d359d3f88aafd1cd84944cabfadaf0885f54bf9f2b79640",
+    "signingCertificateSha256": "61a1369ef5f747fad41b97d0385cfc1b48c3a2daf5e71358d311f69bdae9fa91",
+    "signatureVerified": true,
+    "webBundleVerified": true,
+    "deviceInstallationTested": false
+  },
+  {
+    "apk": "SwadConnect-customer-emulator-debug.apk",
+    "package": "com.swadconnect.customer",
+    "mode": "emulator",
+    "apiBase": "http://10.0.2.2:8000/api/v1",
+    "minSdk": 23,
+    "targetSdk": 35,
+    "debuggable": true,
+    "size": 7284959,
+    "sha256": "edf71acd53f0b04c33057ac32652f8d4d462d839a44a5c9004c5f625f65dff16",
+    "signingCertificateSha256": "61a1369ef5f747fad41b97d0385cfc1b48c3a2daf5e71358d311f69bdae9fa91",
+    "signatureVerified": true,
+    "webBundleVerified": true,
+    "deviceInstallationTested": false
+  }
+]

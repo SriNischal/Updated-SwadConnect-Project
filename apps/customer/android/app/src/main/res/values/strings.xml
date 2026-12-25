@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Swad Customer</string>
+    <string name="title_activity_main">Swad Customer</string>
+    <string name="package_name">com.swadconnect.customer</string>
+    <string name="custom_url_scheme">com.swadconnect.customer</string>
+</resources>

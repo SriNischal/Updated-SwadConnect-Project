@@ -1,0 +1,28 @@
+[
+  {
+    "filename": "SwadConnect-admin-emulator-debug.apk",
+    "mode": "emulator",
+    "applicationId": "com.swadconnect.admin",
+    "apiBase": "http://10.0.2.2:8000/api/v1",
+    "bytes": 5078541,
+    "sha256": "55d7cfc07a4ff938c4bce817d0d4c1dc488a7abed3c49153eef0398c41627e58",
+    "archiveCRC": "pass",
+    "embeddedAPI": "pass",
+    "adminOperationsBundle": "pass",
+    "debugSignature": "verified with apksigner",
+    "deviceInstall": "not performed"
+  },
+  {
+    "filename": "SwadConnect-admin-usb-debug.apk",
+    "mode": "usb",
+    "applicationId": "com.swadconnect.admin",
+    "apiBase": "http://127.0.0.1:8000/api/v1",
+    "bytes": 4915726,
+    "sha256": "7e27aefe0eea467e1f7f1e86b7e69adcc7bda1bcdb4a7fe3d0ecacf7298341fa",
+    "archiveCRC": "pass",
+    "embeddedAPI": "pass",
+    "adminOperationsBundle": "pass",
+    "debugSignature": "verified with apksigner",
+    "deviceInstall": "not performed"
+  }
+]

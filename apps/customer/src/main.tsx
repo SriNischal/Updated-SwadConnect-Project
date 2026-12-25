@@ -1,3 +1,4 @@
+import { installNativeMobile } from '@swad/shared';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -8,6 +9,8 @@ import './premium.css';
 import App from './App';
 import { connected } from './services/connected';
 import { applyConnectedState, resetConnectedState } from './store/useCustomerStore';
+
+installNativeMobile();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -37,7 +37,7 @@ export default function Account() {
         <div className="profile-copy">
           <h1 className="page-title">{s.name}</h1>
           <div className="m">
-            {s.phone || 'Demo account'} · {s.member ? 'Swad One member' : 'Free account'}
+            {s.phone || (CONNECTED?'Customer account':'Demo account')} · {s.member ? 'Swad One member' : 'Free account'}
           </div>
         </div>
         <div className="profile-stats"><div><b>{orders.length}</b><span>Orders</span></div><div><b>{inr(saved)}</b><span>Savings</span></div></div>
@@ -45,6 +45,7 @@ export default function Account() {
 
       <nav className="account-quicklinks" aria-label="Account shortcuts"><a href="#favourites"><Icon name="heart"/> Favourites</a><a href="#addresses"><Icon name="bookmark"/> Addresses</a><Link to="/orders"><Icon name="bag"/> Orders</Link><Link to="/help"><Icon name="help"/> Help</Link></nav>
       <Link className="sc-feature-tile" to="/account/services"><span className="sc-feature-icon"><Icon name="sliders" size={24}/></span><span className="sc-feature-tile-copy"><strong>More services</strong><span>Payments, order planning, receipts, refunds and account preferences</span></span><Icon name="chevronR"/></Link>
+      {CONNECTED&&<nav className="account-quicklinks" aria-label="Account services"><Link to="/account/services/security"><Icon name="shield"/> Security & privacy</Link><Link to="/account/services/receipts"><Icon name="bag"/> Order summaries</Link><Link to="/account/services/refunds"><Icon name="repeat"/> Refund status</Link></nav>}
       <section className="card favourites-card" id="favourites">
         <SectionHeading title="My favourites" icon="heart"/>
         <ChipTabs value={favTab} onChange={setFavTab} options={[{value:'restaurants',label:'Restaurants',count:favs.length},{value:'dishes',label:'Dishes',count:favDishes.length}]}/>
@@ -140,8 +141,8 @@ export default function Account() {
 
       <section className="card">
         <SectionHeading title="Refer a friend" icon="gift"/>
-        <p className="m">{CONNECTED?"Referral rewards require the wallet service. Not enabled yet.":"They get 50% off their first order and you get ₹100 in Swad Money when they order."}</p>
-        <div className="seg">
+        <p className="m">{CONNECTED?"Earn non-cash points with eligible referrals and delivered orders.":"They get 50% off their first order and you get ₹100 in Swad Money when they order."}</p>
+        {CONNECTED?<Link className="btn alt" to="/account/services/rewards">Referral code & reward points</Link>:<div className="seg">
           <span className="coupon" style={{ fontWeight: 800 }}>
             {s.name.toUpperCase().slice(0, 6)}100
           </span>
@@ -154,7 +155,7 @@ export default function Account() {
           >
             Copy code
           </button>
-        </div>
+        </div>}
       </section>
       {display&&<DisplaySettings onClose={()=>setDisplay(false)}/>}
       {addr && <LocationModal startAdding onClose={() => setAddr(false)} />}

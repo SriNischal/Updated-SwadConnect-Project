@@ -1,3 +1,4 @@
+import {CaseDialog} from './AdminOperations';
 import { CONNECTED, connected } from '../services/connected';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
@@ -16,10 +17,12 @@ export default function Orders() {
   const s = useAdmin();
   const toast = useToast();
   const [filter, setFilter] = useState<'all' | OrderStatus>('all');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(()=>new URLSearchParams(window.location.search).get('q')??'');
   const [viewId, setViewId] = useState<number | null>(null);
   const [cancelId, setCancelId] = useState<number | null>(null);
   const [reason, setReason] = useState(REASONS[0]);
+  const [caseOrder,setCaseOrder]=useState<number|null>(null);
+  const [busy,setBusy]=useState(false);const [cancelError,setCancelError]=useState('');
 
   const [assignId,setAssignId]=useState<number|null>(null);
   const [riderQuery,setRiderQuery]=useState('');
@@ -47,7 +50,7 @@ export default function Orders() {
   return (
     <>
       <PageHeader title="Orders" description="Track orders, assign riders and manage cancellations."/>
-    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/dispatch">Dispatch control</Link><Link className="btn alt sm" to="/tools/refunds">Refund review</Link></div>
+    <div className="sc-feature-actions" style={{marginBottom:"var(--space)"}}><Link className="btn alt sm" to="/tools/dispatch">Dispatch control</Link><Link className="btn alt sm" to="/tools/refunds">Refund review</Link>{CONNECTED&&<Link className="btn alt sm" to="/tools/order-cases">Order exceptions</Link>}</div>
       <section className="card admin-list-panel">
         <div className="admin-list-toolbar">
           <Filters label="Order status" value={filter} options={tabs} onChange={changeFilter} compact/>
@@ -98,11 +101,12 @@ export default function Orders() {
                     <button className="btn alt sm" aria-label={`View order #${o.id}`} onClick={() => setViewId(o.id)}>
                       View
                     </button>
-                    {LIVE_ORDER_STATUSES.includes(o.st) && (
-                      <button className="btn bad sm" aria-label={`Cancel order #${o.id}`} onClick={() => setCancelId(o.id)}>
+                    {LIVE_ORDER_STATUSES.includes(o.st) && (!CONNECTED||(o.st!=='picked'&&!o.pickupConfirmed)) && (
+                      <button className="btn bad sm" aria-label={`Cancel order #${o.id}`} onClick={() => {setCancelId(o.id);setCancelError('');}}>
                         Cancel
                       </button>
                     )}
+                    {CONNECTED&&LIVE_ORDER_STATUSES.includes(o.st)&&<button className="btn alt sm" onClick={()=>setCaseOrder(o.id)}>Exception case</button>}
                   </span>
                 </td>
               </tr>
@@ -116,7 +120,7 @@ export default function Orders() {
 
       {assignId!==null&&<Modal title={`Assign rider · #${assignId}`} onClose={()=>setAssignId(null)} closeLabel="Close">
         <SearchField label="Search eligible riders" value={riderQuery} onChange={setRiderQuery} placeholder="Rider name or vehicle"/>
-        {candidates.items.map(r=><div className="seg" key={r.id} style={{justifyContent:'space-between',padding:'.5rem 0'}}><span>{r.n} · {r.veh}</span><button className="btn sm" onClick={async()=>{try{await connected.command('assignRider',[assignId,r.id]);setAssignId(null);}catch{}}}>Assign</button></div>)}
+        {candidates.items.map(r=><div className="seg" key={r.id} style={{justifyContent:'space-between',padding:'.5rem 0'}}><span>{r.n} · {r.veh}</span><button className="btn sm" disabled={busy} onClick={async()=>{setBusy(true);try{await connected.command('assignRider',[assignId,r.id]);setAssignId(null);remote.controls.retry();}catch{}finally{setBusy(false);}}}>Assign</button></div>)}
         {!candidates.items.length&&!candidates.controls.loading&&<Empty>No eligible riders match.</Empty>}
         <ServerPageControls page={candidates.controls} count={candidates.items.length} noun="riders"/>
       </Modal>}
@@ -138,13 +142,14 @@ export default function Orders() {
           <div className="tl">
             {view.ev.map(([st, t], i) => (
               <div key={i}>
-                {ORDER_LABEL[st]} <span className="m">{ago(t)}</span>
+                {String(st)==='rider_released'?'Rider released before pickup':String(st)==='delivery_code_reissued'?'Customer delivery code reissued':ORDER_LABEL[st]??String(st)} <span className="m">{ago(t)}</span>
               </div>
             ))}
           </div>
         </Modal>
       )}
 
+      {caseOrder!==null&&<CaseDialog orderId={caseOrder} close={()=>setCaseOrder(null)} onChanged={remote.controls.retry}/>}
       {cancelId !== null && (
         <Modal
           title={`Cancel order #${cancelId}`}
@@ -153,13 +158,14 @@ export default function Orders() {
           actions={
             <button
               className="btn bad"
-              onClick={() => {
-                s.cancelOrder(cancelId, reason);
-                setCancelId(null);
-                toast('Order cancelled');
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);setCancelError('');
+                try{if(CONNECTED)await connected.command('cancelOrder',[cancelId,reason]);else s.cancelOrder(cancelId,reason);
+                setCancelId(null);remote.controls.retry();toast('Order cancelled');}catch(e){setCancelError(e instanceof Error?e.message:'Unable to cancel order');}finally{setBusy(false);}
               }}
             >
-              Cancel and refund
+              {busy?"Cancelling…":"Confirm cancellation"}
             </button>
           }
         >
@@ -171,7 +177,7 @@ export default function Orders() {
               <option key={r}>{r}</option>
             ))}
           </select>
-          <p className="m">Online payments are refunded in full.</p>
+          <p className="m">Cancellation does not submit a refund. Eligible captured online payments appear in Refund review. After collection, open an exception case instead.</p>{cancelError&&<p role="alert" className="sc-feature-error">{cancelError}</p>}
         </Modal>
       )}
     </>

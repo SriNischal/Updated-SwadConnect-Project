@@ -1,5 +1,5 @@
 import { useEffect,useRef,useState } from 'react';
-import type { ConnectedClient } from '@swad/shared';
+import { canUseDeviceLocation,watchDevicePosition,type ConnectedClient } from '@swad/shared';
 
 export type Point={lat:number;lng:number};
 type Tracking={orderId:number;status:string;stage:string;location:(Point&{accuracy:number;recordedAt:number})|null;pickup:Point|null;dropoff:Point|null;routeEnabled?:boolean};
@@ -77,14 +77,15 @@ export function RiderLocationShare({client,orderId,destination}:{client:Connecte
  const inFlight=useRef<Promise<unknown>|null>(null);
  useEffect(()=>{
   if(!sharing||!client.enabled)return;
-  if(!navigator.geolocation||!window.isSecureContext){setStatus('Location sharing requires HTTPS or localhost and GPS permission.');setSharing(false);return;}
+  if(!canUseDeviceLocation()){setStatus('Location sharing requires HTTPS or localhost and GPS permission.');setSharing(false);return;}
   let active=true;let sent=0;
-  const watch=navigator.geolocation.watchPosition(p=>{
+  let stopWatch:(()=>void)|undefined;
+  void watchDevicePosition(p=>{
    if(!active||document.hidden||inFlight.current||Date.now()-sent<5000)return;
    sent=Date.now();const request=client.request<{accepted:boolean;recordedAt?:number}>('/rider/location',{order_id:orderId,lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy});
    inFlight.current=request;void request.then(result=>{if(active&&result.accepted){setLast(result.recordedAt??Date.now());setStatus('Sharing location with the customer and operations.');}}).catch(e=>{if(active)setStatus(e instanceof Error?e.message:'Location update failed');}).finally(()=>{if(inFlight.current===request)inFlight.current=null;});
-  },e=>{if(active){setStatus(e.code===1?'Location permission was denied.':'GPS unavailable; retry when you have a position.');if(e.code===1)setSharing(false);}}, {enableHighAccuracy:true,timeout:15000,maximumAge:5000});
-  return()=>{active=false;navigator.geolocation.clearWatch(watch);void Promise.resolve(inFlight.current).catch(()=>{}).then(()=>client.request('/rider/location/'+orderId+'/stop',{})).catch(()=>{});};
+  },e=>{if(active){setStatus(e.code===1?'Location permission was denied.':'GPS unavailable; retry when you have a position.');if(e.code===1)setSharing(false);}}, {enableHighAccuracy:true,timeout:15000,maximumAge:5000}).then(stop=>{if(active)stopWatch=stop;else stop();});
+  return()=>{active=false;stopWatch?.();void Promise.resolve(inFlight.current).catch(()=>{}).then(()=>client.request('/rider/location/'+orderId+'/stop',{})).catch(()=>{});};
  },[sharing,client,orderId]);
  return <section className="sc-feature-panel" style={{marginBottom:'var(--space)'}}><div className="head"><h2>Location sharing</h2><span className="tag">{sharing?'On':'Off'}</span></div><p className="m">Share your location only while completing this delivery. Keep the app open; background tracking is not guaranteed. Stop sharing whenever needed.</p><div className="sc-feature-actions"><button className="btn alt" onClick={()=>{setSharing(v=>!v);setStatus(sharing?'Location sharing stopped.':'Requesting location permission…');}}>{sharing?'Stop sharing':'Share live location'}</button>{destination&&<a className="btn alt" href={'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination)} target="_blank" rel="noreferrer">Open navigation</a>}</div>{status&&<p role="status">{status}</p>}{sharing&&last&&<small>Last sent at {new Date(last).toLocaleTimeString()}</small>}</section>;
 }

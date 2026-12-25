@@ -171,7 +171,9 @@ def order_page(request,role,limit,cursor,status,restaurant_id=None,q=None,group=
                     if r:item.update(restaurantImage=r["img"],restaurantImageSource=r["imageSource"])
                 return data
             if role=="partner":return partner_orders_batch(db,items)
-            if role=="rider":return [rider_order(o,uid,o["rider_id"]==uid,o["rider_id"]!=uid) for o in items]
+            if role=="rider":
+                released={x["order_id"] for x in rows(db,"SELECT order_id FROM rider_release_requests WHERE rider_id=? AND status='approved' AND order_id=ANY(?)",(uid,[o["id"] for o in items]))} if items else set()
+                return [dict(rider_order(o,uid,o["rider_id"]==uid,o["rider_id"]!=uid),assignmentReleased=o["id"] in released) for o in items]
             data=admin_orders_batch(db,items)
             riders={r["id"]:r["name"] for r in rows(db,"SELECT id,name FROM users WHERE id=ANY(?)",(list({o["rider_id"] for o in items if o["rider_id"]}),))} if items else {}
             for item,o in zip(data,items):
